@@ -119,10 +119,32 @@ function makeSwitcher(){
   };
   $('picker-grid').append(card);
  }
+ // Keep the most recent additions easy to find, without changing scene/save IDs.
+ for(const s of [...SCENES].reverse()){
+  if(s.newPack)$('picker-grid').prepend($('picker-scene-'+s.id));
+ }
 }
+function loadPickerPhoto(pic) {
+ if(!pic?.dataset.src)return;
+ pic.src=pic.dataset.src;
+ delete pic.dataset.src;
+}
+let pickerPhotos;
 function showPicker(){
- for(const pic of $('picker-grid').querySelectorAll('img[data-src]')){pic.src=pic.dataset.src;delete pic.dataset.src;}
- openDialog($('scene-picker'));
+ const sheet=$('scene-picker');
+ openDialog(sheet);
+ const pending=$('picker-grid').querySelectorAll('img[data-src]');
+ if(!('IntersectionObserver' in window)){
+  pending.forEach(loadPickerPhoto);
+  return;
+ }
+ if(!pickerPhotos)pickerPhotos=new IntersectionObserver(entries=>{
+  for(const entry of entries){
+   if(!entry.isIntersecting)continue;
+   loadPickerPhoto(entry.target);pickerPhotos.unobserve(entry.target);
+  }
+ },{root:sheet,rootMargin:'100px 0px'});
+ pending.forEach(pic=>pickerPhotos.observe(pic));
 }
 
 let sceneLoad=0;
@@ -240,4 +262,5 @@ document.querySelectorAll('[data-close]').forEach(n=>n.onclick=()=>$(n.dataset.c
 $('inspect').addEventListener('close',()=>{if(!$('ledger').open&&!$('inspect').open&&(document.activeElement===document.body||$('inspect').contains(document.activeElement)))from?.focus({preventScroll:true});});
 makeSwitcher();
 openScene(scene);
+for(const id of ['nav-explore','nav-scenes','nav-ledger','open-ledger'])$(id).disabled=false;
 queueViewport();

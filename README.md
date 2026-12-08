@@ -1,6 +1,6 @@
-# Laréf
+# laref
 
-Le Garage des Mondes, un jeu d’observation LABZ. Explore une scène, touche un détail puis retrouve le film, la série ou le jeu qu’il évoque.
+Un jeu d’observation Labz. Explore une scène, touche un détail puis retrouve le film, la série ou le jeu qu’il évoque.
 
 ## Jouer localement
 

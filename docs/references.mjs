@@ -2,6 +2,7 @@ import {SCENES} from "./scene-layout.mjs";
 import {extras} from "./extra-references.mjs";
 import {newBoardRefs} from './new-boards.mjs';
 import {expansion} from './expansion.mjs';
+import {ninthReel} from './ninth-reel.mjs';
 const initial=[
   {
     "id": "delorean",
@@ -219,4 +220,4 @@ const initial=[
 
 
 const onMap=new Set(SCENES.flatMap(s=>Object.keys(s.placements)));
-export const REFERENCES=[...new Map([...initial,...extras,...newBoardRefs,...expansion].map(ref=>[ref.id,ref])).values()].filter(ref=>onMap.has(ref.id));
+export const REFERENCES=[...new Map([...initial,...extras,...newBoardRefs,...expansion,...ninthReel].map(ref=>[ref.id,ref])).values()].filter(ref=>onMap.has(ref.id));

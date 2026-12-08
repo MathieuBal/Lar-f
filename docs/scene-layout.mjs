@@ -47,6 +47,20 @@ export const SCENES=[
    howl:[782,244,169,215],iceage:[882,414,142,99],shrek:[99,455,187,129],po:[346,467,234,146],
    stitch:[630,464,285,150],baymax:[978,390,222,260]
  }}
+,
+ {id:'manga',title:'La boutique manga',image:'./art/manga-night.webp',alt:'Une boutique manga japonaise au néon, rayonnages en bois et figurines derrière la vitrine.',placements:{
+   naruto:[46,123,229,70],deathnote:[302,77,174,116],bleach:[509,82,261,116],demonslayer:[46,216,218,128],
+   fma:[284,207,285,142],mha:[590,202,252,145],spyfam:[69,352,177,150],sailor:[246,365,203,127],
+   akira:[481,365,241,116],classroom:[740,350,137,142],haikyu:[92,503,192,201],doraemon:[295,510,138,196],
+   titan:[454,498,450,205],madoka:[927,495,269,232]
+ }}
+,
+ {id:'video',title:'Le vidéoclub',image:'./art/video-night.webp',alt:'Ancien vidéoclub aux néons, vitrines de souvenirs de cinéma et cassettes.',placements:{
+   indy:[26,98,250,199],shining:[850,173,136,112],titanic:[313,370,127,141],inception:[451,404,103,103],
+   wonka:[573,413,159,92],gizmo:[723,368,170,139],mib:[55,324,205,158],oz:[293,575,151,119],
+   et:[491,116,181,186],castaway:[458,531,117,148],ghosttrap:[75,508,199,139],snitch:[597,573,172,121],
+   avengers:[779,528,85,136],labyrinth:[920,327,269,175]
+ }}
 
 ];
 export function focusRect([x,y,w,h]){

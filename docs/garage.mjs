@@ -18,7 +18,37 @@ function detail(ref){
  pic.style.width=SIZE.width/w*100+'%';pic.style.left=-x/w*100+'%';pic.style.top=-y/h*100+'%';
  n.append(pic);return n;
 }
-function openDialog(node){if(!node.open)node.showModal();}
+function openDialog(node){
+ if(!node.open){node.showModal();syncNav();queueViewport();}
+}
+function syncNav(){
+ const key=$('scene-picker').open?'nav-scenes':$('ledger').open?'nav-ledger':'nav-explore';
+ for(const id of ['nav-explore','nav-scenes','nav-ledger']){
+  if(id===key)$(id).setAttribute('aria-current','page');else $(id).removeAttribute('aria-current');
+ }
+}
+let viewportFrame=0;
+function queueViewport(){
+ if(viewportFrame)return;
+ viewportFrame=window.requestAnimationFrame(()=>{
+  viewportFrame=0;
+  const vv=window.visualViewport;
+  const root=document.documentElement;
+  if(!vv){root.style.removeProperty('--sheet-max');root.style.removeProperty('--sheet-bottom');return;}
+  // iOS can resize only the visual viewport while the layout viewport keeps its old height.
+  const layoutHeight=root.clientHeight;
+  const focused=$('inspect').open&&document.activeElement===$('answer');
+  const covered=focused&&Math.abs(vv.scale-1)<.01 ? Math.max(0,layoutHeight-vv.height-vv.offsetTop):0;
+  root.style.setProperty('--sheet-max',Math.round(vv.height)+'px');
+  root.style.setProperty('--sheet-bottom',Math.round(covered)+'px');
+ });
+}
+window.visualViewport?.addEventListener('resize',queueViewport,{passive:true});
+window.visualViewport?.addEventListener('scroll',queueViewport,{passive:true});
+window.addEventListener('resize',queueViewport,{passive:true});
+$('answer').addEventListener('focus',queueViewport);
+$('answer').addEventListener('blur',queueViewport);
+
 function setFeedback(msg,kind=''){const e=$('feedback');e.className='feedback'+(kind?' '+kind:'');e.textContent=msg;}
 function renderScore(){
  const {found,revealed,total}=getScore(state);
@@ -32,6 +62,8 @@ function renderScore(){
   const tally=getScore(state,refsFor(s));
   $('scene-count-'+s.id).textContent=tally.found+'/'+tally.total;
   $('scene-tab-'+s.id).setAttribute('aria-pressed',String(s===scene));
+  $('picker-count-'+s.id).textContent=tally.found+'/'+tally.total+' trouvées';
+  $('picker-scene-'+s.id).setAttribute('aria-pressed',String(s===scene));
  }
  $('finish').hidden=found+revealed<total;
  $('finish').textContent=found===total?'Inventaire complet · Voir le carnet':'Toutes les pièces examinées · Voir le carnet';
@@ -39,9 +71,12 @@ function renderScore(){
 let zoom=0;
 const levels=[1,1.55,2.25,3.2], viewport=$('scene-window'), canvas=$('racks');
 function setZoom(next){
- const oldW=canvas.clientWidth,oldH=canvas.clientHeight,
-   x=(viewport.scrollLeft+viewport.clientWidth/2)/oldW,y=(viewport.scrollTop+viewport.clientHeight/2)/oldH;
+ const box=viewport.getBoundingClientRect(),photo=canvas.getBoundingClientRect();
+ const limit=n=>Math.max(0,Math.min(1,n));
+ const x=photo.width?limit((box.left+viewport.clientWidth/2-photo.left)/photo.width):.5;
+ const y=photo.height?limit((box.top+viewport.clientHeight/2-photo.top)/photo.height):.5;
  zoom=Math.max(0,Math.min(next,levels.length-1));
+ viewport.dataset.zoomed=String(zoom>0);
  canvas.style.width=levels[zoom]*100+'%';
  viewport.scrollLeft=zoom===0?0:canvas.clientWidth*x-viewport.clientWidth/2;
  viewport.scrollTop=zoom===0?0:canvas.clientHeight*y-viewport.clientHeight/2;
@@ -73,8 +108,23 @@ function makeSwitcher(){
   const b=el('button','room-tab'); b.type='button'; b.id='scene-tab-'+s.id;b.setAttribute('aria-controls','atelier');
   const label=el('span','room-tab-label',s.title), count=el('span','room-tab-count');count.id='scene-count-'+s.id;
   b.append(label,count);b.onclick=()=>openScene(s);$('scene-switcher').append(b);
+  const card=el('button','picker-item');card.type='button';card.id='picker-scene-'+s.id;
+  const pic=el('img');pic.alt='';pic.loading='lazy';pic.decoding='async';pic.dataset.src=s.image;
+  const cardLabel=el('span','picker-item-title',s.title);
+  const cardCount=el('span','picker-item-count');cardCount.id='picker-count-'+s.id;
+  card.append(pic,cardLabel,cardCount);
+  card.onclick=()=>{
+   $('scene-picker').close();openScene(s);
+   viewport.focus({preventScroll:true});
+  };
+  $('picker-grid').append(card);
  }
 }
+function showPicker(){
+ for(const pic of $('picker-grid').querySelectorAll('img[data-src]')){pic.src=pic.dataset.src;delete pic.dataset.src;}
+ openDialog($('scene-picker'));
+}
+
 let sceneLoad=0;
 function openScene(target){
  const seq=++sceneLoad;
@@ -91,7 +141,9 @@ function openScene(target){
   if(seq!==sceneLoad)return;status.textContent='Le décor n’a pas chargé. Retouche le nom du tableau pour réessayer.';
  });
  $('room-title').textContent=scene.title;
- canvas.querySelectorAll('.hotspot').forEach(n=>n.remove());setZoom(0);renderGarage();
+ canvas.querySelectorAll('.hotspot').forEach(n=>n.remove());setZoom(0);
+ if(window.matchMedia('(max-width:680px) and (orientation:portrait)').matches)setZoom(2);
+ renderGarage();
 }
 function renderGarage(){
  const refs=refsFor(scene);
@@ -166,9 +218,21 @@ $('guess').onsubmit=e=>{e.preventDefault();act('guess',$('answer').value);};
 $('hint').onclick=()=>act('hint');$('reveal').onclick=()=>act('reveal');
 $('next').onclick=()=>{
  const next=nextUnfinishedScene();$('inspect').close();
- if(next){openScene(next);$('scene-tab-'+next.id).focus();}
+ if(next){openScene(next);const tab=$('scene-tab-'+next.id);(tab.getClientRects().length?tab:viewport).focus({preventScroll:true});}
 };
 $('open-ledger').onclick=showLedger;$('finish').onclick=showLedger;
+$('nav-ledger').onclick=showLedger;$('nav-scenes').onclick=showPicker;
+$('nav-explore').onclick=()=>viewport.focus({preventScroll:true});
+for(const sheet of document.querySelectorAll('dialog.app-sheet')){
+ sheet.addEventListener('close',()=>{syncNav();queueViewport();});
+ let outside=false;
+ function onBackdrop(e){
+  const bounds=sheet.getBoundingClientRect();
+  return e.target===sheet&&(e.clientX<bounds.left||e.clientX>bounds.right||e.clientY<bounds.top||e.clientY>bounds.bottom);
+ }
+ sheet.addEventListener('pointerdown',e=>{outside=onBackdrop(e)});
+ sheet.addEventListener('click',e=>{if(outside&&onBackdrop(e))sheet.close();outside=false});
+}
 $('reset').onclick=()=>{$('reset-check').hidden=false;$('reset').hidden=true;$('cancel-reset').focus();};
 $('cancel-reset').onclick=()=>{$('reset-check').hidden=true;$('reset').hidden=false;$('reset').focus();};
 $('confirm-reset').onclick=()=>{state={};persist(storage,state);renderGarage();showLedger();};
@@ -176,3 +240,4 @@ document.querySelectorAll('[data-close]').forEach(n=>n.onclick=()=>$(n.dataset.c
 $('inspect').addEventListener('close',()=>{if(!$('ledger').open&&!$('inspect').open&&(document.activeElement===document.body||$('inspect').contains(document.activeElement)))from?.focus({preventScroll:true});});
 makeSwitcher();
 openScene(scene);
+queueViewport();

@@ -1,31 +1,34 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>laref · Labz</title><meta name="description" content="Explore plusieurs décors et retrouve les références aux films, séries et jeux vidéo."><meta name="theme-color" content="#161e25"><link rel="stylesheet" href="./garage.css"></head>
+<title>laref · Labz</title><meta name="description" content="Explore plusieurs décors et retrouve les références aux films, séries et jeux vidéo."><meta name="theme-color" content="#17242b"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="laref"><link rel="stylesheet" href="./garage.css"></head>
 <body><main id="garage">
 <nav class="rail" aria-label="laref"><span class="brand">LAB<span>Z</span></span><span class="rail-copy">Jeu d’observation · Films, séries et jeux</span><button id="open-ledger" class="rail-button" type="button">Carnet <span id="tray-count"></span></button></nav>
 <header class="scene-intro"><div><p class="eyebrow"><span class="lamp"></span> Chasse aux références</p><h1>laref</h1><p class="tagline">Explore les tableaux. Touche un détail suspect et retrouve son film, sa série ou son jeu.</p></div><div class="scene-score"><strong><span id="score">00</span><span class="divider"> / </span><span id="total"></span></strong><span>références trouvées</span><progress id="bar" max="1" value="0" aria-label="Références trouvées"></progress><p id="reveal-count" class="muted" hidden></p></div></header>
 <nav id="scene-switcher" class="scene-switcher" aria-label="Choisir un tableau"></nav>
 <section class="scene scene-v2" id="atelier" aria-labelledby="room-title">
 <div class="scene-toolbar"><div class="room-meta"><h2 id="room-title">Le garage</h2><span id="room-count" aria-live="polite"></span></div><div class="zoom-tools" aria-label="Agrandir ou réduire le décor"><button id="zoom-out" type="button" aria-label="Dézoomer">−</button><button id="zoom-fit" type="button" aria-label="Revenir à la vue entière">Vue entière</button><button id="zoom-in" type="button" aria-label="Zoomer">+</button></div></div>
-<div class="scene-window" id="scene-window" tabindex="0" aria-label="Illustration du garage. Utilisez les commandes de zoom pour mieux voir les détails.">
+<div class="scene-window" id="scene-window" data-zoomed="false" tabindex="0" aria-label="Illustration du garage. Utilisez les commandes de zoom pour mieux voir les détails.">
 <div class="scene-canvas" id="racks"><img id="scene-image" src="./art/garage-expanded.svg" alt="Un garage de nuit : une voiture aux portes relevées, des étagères et un établi sous les lampes." draggable="false" width="1200" height="800"></div>
 </div>
 <p id="scene-load" class="scene-load" role="status" hidden></p>
-<p class="scene-help" id="scene-help">Agrandis avec +, puis fais glisser l’image pour l’explorer.</p>
+<p class="scene-help" id="scene-help">Fais glisser le décor, puis touche un objet. « Vue entière » te rend le plan d’ensemble.</p>
 </section>
 <section class="after" aria-label="Règles rapides"><span class="serial">LABZ / 001</span><p>Les titres français et anglais sont acceptés. Ta progression est sauvegardée sur cet appareil.</p><button id="finish" type="button" class="rail-button" hidden>Voir mon inventaire</button></section>
 <footer>LABZ · Jeu d’observation · Décors originaux.</footer>
 </main>
-<dialog id="inspect" aria-labelledby="object-title"><div class="dialog-wrap">
-<div class="dialog-head"><span class="eyebrow" id="inspect-tag">Contrôle de dépôt</span><button class="close" type="button" data-close="inspect" aria-label="Fermer">×</button></div>
+<nav class="app-dock" aria-label="Navigation du jeu"><button id="nav-explore" type="button" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7V4h3m10 0h3v3m0 10v3h-3M7 20H4v-3"/><circle cx="12" cy="12" r="3"/></svg><span>Explorer</span></button><button id="nav-scenes" type="button" aria-haspopup="dialog" aria-controls="scene-picker"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></svg><span>Tableaux</span></button><button id="nav-ledger" type="button" aria-haspopup="dialog" aria-controls="ledger"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h13v16H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm0 0v16m3-12h6m-6 4h6"/></svg><span>Carnet</span></button></nav>
+
+<dialog id="scene-picker" class="app-sheet" aria-labelledby="picker-title"><div class="dialog-wrap picker-wrap"><div class="dialog-head"><div><p class="eyebrow">laref</p><h2 id="picker-title">Choisir un tableau</h2></div><button class="close" type="button" data-close="scene-picker" aria-label="Fermer les tableaux" autofocus>×</button></div><div class="picker-grid" id="picker-grid"></div></div></dialog>
+<dialog id="inspect" class="app-sheet" aria-labelledby="object-title"><div class="dialog-wrap">
+<div class="dialog-head"><span class="eyebrow" id="inspect-tag">Contrôle de dépôt</span><button class="close" type="button" data-close="inspect" aria-label="Fermer la réponse" autofocus>×</button></div>
 <div class="inspect-art" id="inspect-art"></div>
 <div class="inspection-content"><h2 id="object-title">D’où vient cet objet ?</h2><p id="intro-copy">Écris le titre de l’œuvre.</p>
 <form id="guess"><label class="sr-only" for="answer">Titre de l’œuvre</label><div class="guess-row"><input id="answer" name="answer" placeholder="Le titre de la référence…" autocomplete="off" autocapitalize="sentences" spellcheck="false" maxlength="120" enterkeyhint="done"><button class="primary" type="submit">Valider</button></div></form>
 <p id="feedback" class="feedback" aria-live="polite"></p><div id="hints" class="hints" hidden></div>
 <div class="inspect-actions"><button type="button" id="hint" class="quiet">Un indice</button><button type="button" id="reveal" class="quiet" hidden>Révéler la réponse</button><button type="button" id="next" class="primary" hidden>Objet suivant</button></div></div></div></dialog>
-<dialog id="ledger" aria-labelledby="ledger-title"><div class="dialog-wrap ledger-wrap">
-<div class="dialog-head"><span class="eyebrow">Inventaire</span><button class="close" type="button" data-close="ledger" aria-label="Fermer">×</button></div>
-<h2 id="ledger-title">Carnet de dépôt</h2><p id="ledger-info"></p><ol id="ledger-list"></ol>
+<dialog id="ledger" class="app-sheet" aria-labelledby="ledger-title"><div class="dialog-wrap ledger-wrap">
+<div class="dialog-head"><span class="eyebrow">Inventaire</span><button class="close" type="button" data-close="ledger" aria-label="Fermer le carnet" autofocus>×</button></div>
+<h2 id="ledger-title">Carnet des trouvailles</h2><p id="ledger-info"></p><ol id="ledger-list"></ol>
 <div class="ledger-actions"><button id="reset" type="button" class="quiet">Réinitialiser la partie</button><div id="reset-check" hidden><p>Effacer la progression de tous les tableaux sur cet appareil ?</p><button id="confirm-reset" type="button" class="quiet">Oui, recommencer</button><button id="cancel-reset" type="button" class="quiet">Annuler</button></div></div>
 </div></dialog><script type="module" src="./garage.mjs"></script>
 </body></html>

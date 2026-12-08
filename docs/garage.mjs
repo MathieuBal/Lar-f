@@ -84,6 +84,7 @@ function openScene(target){
  const status=$('scene-load');
  canvas.inert=true;status.hidden=false;status.textContent='Chargement du décor…';
  image.src=scene.image;image.alt=scene.alt;
+ viewport.setAttribute('aria-label',scene.title+'. Utilisez les commandes de zoom pour mieux voir les détails.');
  image.decode().then(()=>{
   if(seq!==sceneLoad)return;canvas.inert=false;status.hidden=true;
  },()=>{

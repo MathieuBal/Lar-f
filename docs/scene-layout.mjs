@@ -19,7 +19,21 @@ export const SCENES=[
    ac:[409,409,118,110],crash:[536,382,200,137],dq:[867,62,81,73],sack:[868,136,90,116],
    fort:[1002,185,158,168],kratos:[805,251,214,129],over:[800,388,278,124],among:[991,509,144,152],
    umbrella:[1059,57,139,127]
+ }},
+ {id:'diner',title:'Le diner rétro',image:'./art/diner-night.webp',alt:'Restaurant rétro de nuit, fenêtres pleines de pluie, banquettes turquoise et comptoir en chrome.',placements:{
+   sunshine:[79,42,247,90],spacejam:[40,293,213,244],taxi:[40,559,237,120],grease:[601,270,169,208],
+   pulp:[341,316,177,106],freddy:[427,106,120,133],ratatouille:[300,460,225,150],dragonball:[582,527,103,114],
+   kart:[588,156,111,82],yoshi:[705,156,89,80],barbie:[893,387,301,117],nuka:[889,195,66,167],
+   futurama:[967,247,232,111],onepiece:[881,22,279,112]
  }}
+,
+ {id:'museum',title:'Le musée fantastique',image:'./art/museum-night.webp',alt:'Musée fantastique de nuit, tapis, vitrines et objets exposés entre des arches.',placements:{
+   lamp:[445,549,173,104],lumiere:[752,378,126,251],snow:[650,451,96,152],cinder:[494,353,167,108],
+   pinocchio:[788,149,72,125],poppins:[868,228,151,204],bioshock:[364,110,142,123],hallows:[180,573,205,154],
+   pirates:[161,439,292,130],lion:[588,124,138,160],spirited:[53,155,135,225],totoro:[280,263,150,146],
+   treasure:[995,68,200,189],grinch:[1009,350,181,149]
+ }}
+
 ];
 export function focusRect([x,y,w,h]){
  const width=Math.min(SIZE.width,Math.ceil(Math.max(w*1.23,h*1.58)));

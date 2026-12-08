@@ -39,3 +39,5 @@
 .room-meta{display:grid;gap:3px}.room-meta #room-title{line-height:1.05}.ledger-room h3{margin:9px 0 4px;color:#ffe2ab}.ledger-room p{margin:0}.ledger-room{padding:6px 0 10px}.ledger-names{list-style:none;padding:0}.ledger-names li{display:flex;justify-content:space-between;gap:15px;padding:4px 0;border-bottom:1px solid #485052}.ledger-names li span:last-child{font-size:.875rem;color:#c1cdbe}
 @media(max-width:540px){.scene-switcher{gap:4px}.room-tab{display:grid;gap:4px;justify-content:start;padding:5px 7px;font-size:.88rem}.room-tab-count{font-size:.75rem}}
 .scene-load{padding:7px 10px;margin:0;color:#ffdf9a;font-size:.88rem}
+.scene-switcher{grid-template-columns:repeat(auto-fit,minmax(125px,1fr))}
+@media(max-width:540px){.scene-switcher{grid-template-columns:repeat(3,minmax(0,1fr))}}

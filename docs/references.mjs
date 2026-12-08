@@ -1,5 +1,6 @@
 import {SCENES} from "./scene-layout.mjs";
 import {extras} from "./extra-references.mjs";
+import {newBoardRefs} from './new-boards.mjs';
 const initial=[
   {
     "id": "delorean",
@@ -217,4 +218,4 @@ const initial=[
 
 
 const onMap=new Set(SCENES.flatMap(s=>Object.keys(s.placements)));
-export const REFERENCES=[...initial,...extras].filter(ref=>onMap.has(ref.id));
+export const REFERENCES=[...new Map([...initial,...extras,...newBoardRefs].map(ref=>[ref.id,ref])).values()].filter(ref=>onMap.has(ref.id));

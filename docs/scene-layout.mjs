@@ -33,6 +33,20 @@ export const SCENES=[
    pirates:[161,439,292,130],lion:[588,124,138,160],spirited:[53,155,135,225],totoro:[280,263,150,146],
    treasure:[995,68,200,189],grinch:[1009,350,181,149]
  }}
+,
+ {id:'space',title:'Le relais spatial',image:'./art/relay-night.webp',alt:'Relais orbital, planètes derrière le hublot et maquettes posées sur des établis.',placements:{
+   trek:[37,56,279,122],stargate:[325,36,255,269],hal:[66,200,193,160],interstellar:[827,218,347,118],
+   dune:[5,380,273,130],masseff:[364,303,346,116],atlas:[667,184,100,115],outerwilds:[326,431,226,121],
+   kerbal:[630,374,137,161],subnautica:[850,402,310,126],bebop:[14,537,393,187],expanse:[429,567,246,127],
+   astro:[709,545,182,156],guardians:[920,542,253,165]
+ }}
+,
+ {id:'attic',title:'Le grenier d’animation',image:'./art/attic-night.webp',alt:'Grenier éclairé par la lune, jouets et accessoires d’animation entre les caisses et les étagères.',placements:{
+   woody:[270,100,208,92],up:[50,4,179,264],monstres:[198,194,183,270],cars:[484,132,119,53],
+   nemo:[612,81,191,115],emotions:[852,133,201,75],coco:[385,216,157,248],kiki:[557,204,194,249],
+   howl:[782,244,169,215],iceage:[882,414,142,99],shrek:[99,455,187,129],po:[346,467,234,146],
+   stitch:[630,464,285,150],baymax:[978,390,222,260]
+ }}
 
 ];
 export function focusRect([x,y,w,h]){

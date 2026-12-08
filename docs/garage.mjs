@@ -1,0 +1,177 @@
+
+import {SCENES,SIZE,focusRect} from './scene-layout.mjs';
+import {REFERENCES} from './references.mjs';
+import {loadState,persist,getRecord,getScore,transition} from './engine.mjs';
+const $=id=>document.getElementById(id);
+const storage=(()=>{try{return window.localStorage}catch{return null}})();
+const labels={film:'Film',jeu:'Jeu vidéo',serie:'Série'};
+let state=loadState(storage), current=null, from=null, dirty=false;
+const savedScene=(()=>{try{return storage?.getItem('labz:garage:scene')}catch{return null}})();
+let scene=SCENES.find(s=>s.id===savedScene)??SCENES[0];
+const refsFor=s=>REFERENCES.filter(r=>Object.hasOwn(s.placements,r.id));
+function el(tag,cl,content){const node=document.createElement(tag);if(cl)node.className=cl;if(content!==undefined)node.textContent=content;return node;}
+function detail(ref){
+ const [x,y,w,h]=focusRect(scene.placements[ref.id]);
+ const n=el('div','photo-detail'), pic=el('img');
+ pic.src=scene.image;pic.alt='';pic.draggable=false;
+ n.style.aspectRatio=w+'/'+h; n.style.setProperty('--crop-ratio',w/h);
+ pic.style.width=SIZE.width/w*100+'%';pic.style.left=-x/w*100+'%';pic.style.top=-y/h*100+'%';
+ n.append(pic);return n;
+}
+function openDialog(node){if(!node.open)node.showModal();}
+function setFeedback(msg,kind=''){const e=$('feedback');e.className='feedback'+(kind?' '+kind:'');e.textContent=msg;}
+function renderScore(){
+ const {found,revealed,total}=getScore(state);
+ $('score').textContent=String(found).padStart(2,'0');
+ $('total').textContent=total;$('bar').max=total;$('bar').value=found;$('tray-count').textContent=found+'/'+total;
+ $('reveal-count').textContent=revealed+' '+(revealed===1?'réponse révélée':'réponses révélées');
+ $('reveal-count').hidden=revealed===0;
+ const room=getScore(state,refsFor(scene));
+ $('room-count').textContent=room.found+'/'+room.total+' trouvées'+(room.revealed?' · '+room.revealed+' révélée'+(room.revealed>1?'s':''):'');
+ for(const s of SCENES){
+  const tally=getScore(state,refsFor(s));
+  $('scene-count-'+s.id).textContent=tally.found+'/'+tally.total;
+  $('scene-tab-'+s.id).setAttribute('aria-pressed',String(s===scene));
+ }
+ $('finish').hidden=found+revealed<total;
+ $('finish').textContent=found===total?'Inventaire complet · Voir le carnet':'Toutes les pièces examinées · Voir le carnet';
+}
+let zoom=0;
+const levels=[1,1.55,2.25,3.2], viewport=$('scene-window'), canvas=$('racks');
+function setZoom(next){
+ const oldW=canvas.clientWidth,oldH=canvas.clientHeight,
+   x=(viewport.scrollLeft+viewport.clientWidth/2)/oldW,y=(viewport.scrollTop+viewport.clientHeight/2)/oldH;
+ zoom=Math.max(0,Math.min(next,levels.length-1));
+ canvas.style.width=levels[zoom]*100+'%';
+ viewport.scrollLeft=zoom===0?0:canvas.clientWidth*x-viewport.clientWidth/2;
+ viewport.scrollTop=zoom===0?0:canvas.clientHeight*y-viewport.clientHeight/2;
+ $('zoom-in').disabled=zoom===levels.length-1;$('zoom-out').disabled=zoom===0;
+ $('zoom-fit').setAttribute('aria-pressed',String(zoom===0));
+}
+let drag=null,suppressClick=false;
+viewport.addEventListener('pointerdown',e=>{
+ if(e.pointerType!=='mouse'||e.button!==0||zoom===0)return;
+ suppressClick=false;
+ drag={id:e.pointerId,x:e.clientX,y:e.clientY,l:viewport.scrollLeft,t:viewport.scrollTop,moved:false};
+});
+viewport.addEventListener('pointermove',e=>{
+ if(!drag||drag.id!==e.pointerId||e.buttons!==1)return;
+ const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+ if(!drag.moved && Math.abs(dx)+Math.abs(dy)<7)return;
+ if(!drag.moved){drag.moved=true;viewport.setPointerCapture(e.pointerId);viewport.classList.add('dragging');}
+ viewport.scrollLeft=drag.l-dx;viewport.scrollTop=drag.t-dy;e.preventDefault();
+});
+function endDrag(){if(drag?.moved){suppressClick=true;setTimeout(()=>{suppressClick=false},0);}drag=null;viewport.classList.remove('dragging');}
+viewport.addEventListener('pointerup',endDrag);
+viewport.addEventListener('pointercancel',endDrag);
+viewport.addEventListener('lostpointercapture',endDrag);
+$('zoom-out').onclick=()=>setZoom(zoom-1);
+$('zoom-in').onclick=()=>setZoom(zoom+1);
+$('zoom-fit').onclick=()=>setZoom(0);
+function makeSwitcher(){
+ for(const s of SCENES){
+  const b=el('button','room-tab'); b.type='button'; b.id='scene-tab-'+s.id;b.setAttribute('aria-controls','atelier');
+  const label=el('span','room-tab-label',s.title), count=el('span','room-tab-count');count.id='scene-count-'+s.id;
+  b.append(label,count);b.onclick=()=>openScene(s);$('scene-switcher').append(b);
+ }
+}
+let sceneLoad=0;
+function openScene(target){
+ const seq=++sceneLoad;
+ scene=target;
+ try{storage?.setItem('labz:garage:scene',scene.id)}catch{}
+ const image=$('scene-image');
+ const status=$('scene-load');
+ canvas.inert=true;status.hidden=false;status.textContent='Chargement du décor…';
+ image.src=scene.image;image.alt=scene.alt;
+ image.decode().then(()=>{
+  if(seq!==sceneLoad)return;canvas.inert=false;status.hidden=true;
+ },()=>{
+  if(seq!==sceneLoad)return;status.textContent='Le décor n’a pas chargé. Retouche le nom du tableau pour réessayer.';
+ });
+ $('room-title').textContent=scene.title;
+ canvas.querySelectorAll('.hotspot').forEach(n=>n.remove());setZoom(0);renderGarage();
+}
+function renderGarage(){
+ const refs=refsFor(scene);
+ if(!canvas.querySelector('.hotspot')){
+  for(const ref of refs){
+   const [x,y,w,h]=scene.placements[ref.id],b=el('button','hotspot');
+   b.type='button';b.dataset.id=ref.id;b.id='prop-'+ref.id;
+   const box=[x/SIZE.width,y/SIZE.height,w/SIZE.width,h/SIZE.height];
+   for(const [key,value] of ['left','top','width','height'].map((key,j)=>[key,box[j]]))b.style[key]=value*100+'%';
+   b.append(el('span','hotspot-state'));
+   b.onclick=()=>{if(!suppressClick)inspect(ref,b);};canvas.append(b);
+  }
+ }
+ for(const ref of refs){
+  const rec=getRecord(state,ref.id),b=$('prop-'+ref.id),marker=b.querySelector('.hotspot-state');
+  b.classList.toggle('done',rec.status==='found');b.classList.toggle('revealed',rec.status==='revealed');
+  marker.textContent=rec.status==='found'?'✓':rec.status==='revealed'?'○':'';
+  marker.hidden=rec.status==='open';
+  b.setAttribute('aria-label','Examiner : '+ref.label+(rec.status==='found'?', trouvé':rec.status==='revealed'?', réponse révélée':''));
+ }
+ renderScore();
+}
+function nextUnfinishedScene(){
+ if(refsFor(scene).some(ref=>getRecord(state,ref.id).status==='open'))return null;
+ const n=SCENES.indexOf(scene);
+ return SCENES.map((_,i)=>SCENES[(n+i+1)%SCENES.length]).find(s=>s!==scene&&refsFor(s).some(ref=>getRecord(state,ref.id).status==='open'))??null;
+}
+function updateInspector(){
+ const ref=current, rec=getRecord(state,ref.id),closed=rec.status!=='open';
+ $('inspect-tag').textContent=scene.title+" · "+labels[ref.kind];
+ $('object-title').textContent=closed?ref.title:'D’où vient cet objet ?';
+ $('intro-copy').textContent=closed?(rec.status==='found'?'Référence trouvée.':'Réponse révélée, non comptée dans le score.'):'Écris le titre de l’œuvre. Français ou anglais.';
+ $('guess').hidden=closed;$('answer').disabled=closed;$('hint').hidden=closed||rec.hints>=ref.hints.length;
+ $('hint').textContent=rec.hints===0?'Un indice':'Un autre indice';
+ $('reveal').hidden=closed||rec.hints<ref.hints.length;
+ $('next').hidden=!closed;
+ $('next').textContent=nextUnfinishedScene()?'Changer de tableau':'Revenir à l’image';
+ $('hints').replaceChildren();$('hints').hidden=rec.hints<1||closed;
+ ref.hints.slice(0,rec.hints).forEach((h,i)=>$('hints').append(el('p','', 'Indice '+(i+1)+' : '+h)));
+}
+function inspect(ref,source){
+ if(!Object.hasOwn(scene.placements,ref.id))return;
+ from=source??null;current=ref;dirty=false;
+ $('inspect-art').replaceChildren(detail(ref));
+ $('answer').value='';setFeedback('');updateInspector();openDialog($('inspect'));
+}
+function act(action,value){
+ const {state:next,outcome}=transition(state,current,action,value);
+ if(next!==state){state=next;persist(storage,state);renderGarage();updateInspector();}
+ if(outcome==='wrong'){dirty=true;setFeedback('Pas tout à fait. Réessaie ou prends un indice.','bad');$('answer').focus();}
+ if(outcome==='empty')setFeedback('Entre un titre pour valider.','bad');
+ if(outcome==='found'){dirty=false;setFeedback('Bien vu, l’objet est identifié !','ok');$('next').focus();}
+ if(outcome==='hint'&&dirty)setFeedback('');
+ if(outcome==='revealed'){dirty=false;setFeedback('Tu peux passer à une autre pièce.');$('next').focus();}
+}
+function showLedger(){
+ const score=getScore(state);
+ $('ledger-info').textContent=score.found+'/'+score.total+' références trouvées'+(score.revealed?' · '+score.revealed+' révélée'+(score.revealed>1?'s':''):'')+'.';
+ const list=$('ledger-list');list.replaceChildren();
+ for(const s of SCENES){
+  const refs=refsFor(s), tally=getScore(state,refs);
+  const li=el('li','ledger-room'), head=el('h3','',s.title+' · '+tally.found+'/'+tally.total);
+  li.append(head);
+  const seen=refs.filter(ref=>getRecord(state,ref.id).status!=='open');
+  if(!seen.length)li.append(el('p','muted','Aucune référence identifiée.'));
+  else {const names=el('ul','ledger-names');for(const ref of seen){const row=el('li','');row.append(el('span','',ref.title),el('span','',getRecord(state,ref.id).status==='found'?'Trouvé ✓':'Révélé'));names.append(row);}li.append(names);}
+  list.append(li);
+ }
+ $('reset-check').hidden=true;$('reset').hidden=false;openDialog($('ledger'));
+}
+$('guess').onsubmit=e=>{e.preventDefault();act('guess',$('answer').value);};
+$('hint').onclick=()=>act('hint');$('reveal').onclick=()=>act('reveal');
+$('next').onclick=()=>{
+ const next=nextUnfinishedScene();$('inspect').close();
+ if(next){openScene(next);$('scene-tab-'+next.id).focus();}
+};
+$('open-ledger').onclick=showLedger;$('finish').onclick=showLedger;
+$('reset').onclick=()=>{$('reset-check').hidden=false;$('reset').hidden=true;$('cancel-reset').focus();};
+$('cancel-reset').onclick=()=>{$('reset-check').hidden=true;$('reset').hidden=false;$('reset').focus();};
+$('confirm-reset').onclick=()=>{state={};persist(storage,state);renderGarage();showLedger();};
+document.querySelectorAll('[data-close]').forEach(n=>n.onclick=()=>$(n.dataset.close).close());
+$('inspect').addEventListener('close',()=>{if(!$('ledger').open&&!$('inspect').open&&(document.activeElement===document.body||$('inspect').contains(document.activeElement)))from?.focus({preventScroll:true});});
+makeSwitcher();
+openScene(scene);

@@ -4,6 +4,7 @@ import {newBoardRefs} from './new-boards.mjs';
 import {expansion} from './expansion.mjs';
 import {ninthReel} from './ninth-reel.mjs';
 import {worldsPack} from './worlds-pack.mjs';
+import {horrorPack} from './horror-pack.mjs';
 const initial=[
   {
     "id": "delorean",
@@ -221,4 +222,4 @@ const initial=[
 
 
 const onMap=new Set(SCENES.flatMap(s=>Object.keys(s.placements)));
-export const REFERENCES=[...new Map([...initial,...extras,...newBoardRefs,...expansion,...ninthReel,...worldsPack].map(ref=>[ref.id,ref])).values()].filter(ref=>onMap.has(ref.id));
+export const REFERENCES=[...new Map([...initial,...extras,...newBoardRefs,...expansion,...ninthReel,...worldsPack,...horrorPack].map(ref=>[ref.id,ref])).values()].filter(ref=>onMap.has(ref.id));

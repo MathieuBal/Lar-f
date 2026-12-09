@@ -53,6 +53,7 @@
 .picker-item img{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover;pointer-events:none}
 .picker-item::before{content:'';position:absolute;z-index:-1;inset:0;background:linear-gradient(180deg,#121c200c 16%,#111a22dc 70%,#111a22 100%);pointer-events:none}
 .picker-item[aria-pressed=true]{border:2px solid #ffbc83;color:#ffe1b9;padding:6px 7px}
+.picker-item-theme{font-weight:750;font-size:.6875rem;color:#ffd2b6;background:#361c24;padding:2px 5px;border-radius:4px}
 .picker-item-title{font-weight:750;font-size:.87rem}
 .picker-item-count{font:650 .7rem ui-monospace,monospace;color:#e5c7a6}
 @media(max-width:680px){

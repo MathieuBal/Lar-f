@@ -112,7 +112,9 @@ function makeSwitcher(){
   const pic=el('img');pic.alt='';pic.loading='lazy';pic.decoding='async';pic.dataset.src=s.image;
   const cardLabel=el('span','picker-item-title',s.title);
   const cardCount=el('span','picker-item-count');cardCount.id='picker-count-'+s.id;
-  card.append(pic,cardLabel,cardCount);
+  card.append(pic);
+  if(s.theme)card.append(el('span','picker-item-theme',s.theme));
+  card.append(cardLabel,cardCount);
   card.onclick=()=>{
    $('scene-picker').close();openScene(s);
    viewport.focus({preventScroll:true});
@@ -121,7 +123,10 @@ function makeSwitcher(){
  }
  // Keep the most recent additions easy to find, without changing scene/save IDs.
  for(const s of [...SCENES].reverse()){
-  if(s.newPack)$('picker-grid').prepend($('picker-scene-'+s.id));
+  if(s.newPack&&!s.theme)$('picker-grid').prepend($('picker-scene-'+s.id));
+ }
+ for(const s of [...SCENES].reverse()){
+  if(s.theme)$('picker-grid').prepend($('picker-scene-'+s.id));
  }
 }
 function loadPickerPhoto(pic) {

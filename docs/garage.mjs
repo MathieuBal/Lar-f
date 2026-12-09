@@ -1,7 +1,7 @@
 
-import {SCENES,SIZE,focusRect} from './scene-layout.mjs';
-import {REFERENCES} from './references.mjs';
-import {loadState,persist,getRecord,getScore,transition} from './engine.mjs';
+import {SCENES,SIZE,focusRect} from './scene-layout.mjs?v=9f958a547e3a';
+import {REFERENCES} from './references.mjs?v=9f958a547e3a';
+import {loadState,persist,getRecord,getScore,transition} from './engine.mjs?v=9f958a547e3a';
 const $=id=>document.getElementById(id);
 const storage=(()=>{try{return window.localStorage}catch{return null}})();
 const labels={film:'Film',jeu:'Jeu vidéo',serie:'Série'};
@@ -27,27 +27,58 @@ function syncNav(){
   if(id===key)$(id).setAttribute('aria-current','page');else $(id).removeAttribute('aria-current');
  }
 }
+const inspector=$('inspect'), answer=$('answer'), composer=$('guess');
+const compactInspector=window.matchMedia('(max-width:680px), (max-width:1024px) and (pointer:coarse)');
 let viewportFrame=0;
+function editing(on){
+ if(on&&(!inspector.open||!compactInspector.matches))return;
+ inspector.toggleAttribute('data-composing',on);
+ $('see-object').hidden=!on;
+ if(on)inspector.scrollTop=0;
+ queueViewport();
+}
+function keepComposerVisible(){
+ const row=composer.querySelector('.guess-row');
+ const control=document.activeElement;
+ if(!row||!(control===answer||row.contains(control)))return;
+ const view=inspector.getBoundingClientRect(), box=row.getBoundingClientRect();
+ const top=view.top+8, bottom=view.top+inspector.clientHeight-8;
+ if(box.top<top)inspector.scrollTop+=box.top-top;
+ else if(box.bottom>bottom)inspector.scrollTop+=box.bottom-bottom;
+}
 function queueViewport(){
  if(viewportFrame)return;
  viewportFrame=window.requestAnimationFrame(()=>{
   viewportFrame=0;
-  const vv=window.visualViewport;
-  const root=document.documentElement;
-  if(!vv){root.style.removeProperty('--sheet-max');root.style.removeProperty('--sheet-bottom');return;}
-  // iOS can resize only the visual viewport while the layout viewport keeps its old height.
-  const layoutHeight=root.clientHeight;
-  const focused=$('inspect').open&&document.activeElement===$('answer');
-  const covered=focused&&Math.abs(vv.scale-1)<.01 ? Math.max(0,layoutHeight-vv.height-vv.offsetTop):0;
-  root.style.setProperty('--sheet-max',Math.round(vv.height)+'px');
-  root.style.setProperty('--sheet-bottom',Math.round(covered)+'px');
+  const vv=window.visualViewport, root=document.documentElement;
+  // Do not infer the keyboard inset from a timer: visualViewport may update
+  // only at the end of Safari's animation (WebKit 265578).
+  const scale=vv?.scale??1;
+  const visual=vv&&Math.abs(scale-1)<.01 ? vv : null;
+  const height=Math.round(visual?.height??root.clientHeight);
+  const top=Math.max(0,Math.round(visual?.offsetTop??0));
+  const bottom=Math.max(0,root.clientHeight-height-top);
+  root.style.setProperty('--sheet-max',height+'px');
+  root.style.setProperty('--sheet-top',top+'px');
+  root.style.setProperty('--sheet-bottom',bottom+'px');
+  inspector.toggleAttribute('data-keyboard',inspector.open&&inspector.hasAttribute('data-composing')&&root.clientHeight-height>100);
+  if(inspector.open&&inspector.hasAttribute('data-composing'))keepComposerVisible();
  });
 }
 window.visualViewport?.addEventListener('resize',queueViewport,{passive:true});
 window.visualViewport?.addEventListener('scroll',queueViewport,{passive:true});
 window.addEventListener('resize',queueViewport,{passive:true});
-$('answer').addEventListener('focus',queueViewport);
-$('answer').addEventListener('blur',queueViewport);
+compactInspector.addEventListener('change',()=>editing(compactInspector.matches&&document.activeElement===answer));
+answer.addEventListener('focus',()=>editing(true));
+answer.addEventListener('blur',queueViewport);
+$('see-object').addEventListener('click',()=>{
+ // Keep the draft and restore focus to a visible control, not the keyboard.
+ answer.blur();
+ editing(false);
+ inspector.querySelector('.close').focus({preventScroll:true});
+ inspector.scrollTop=0;
+});
+
 
 function setFeedback(msg,kind=''){const e=$('feedback');e.className='feedback'+(kind?' '+kind:'');e.textContent=msg;}
 function renderScore(){
@@ -127,6 +158,9 @@ function makeSwitcher(){
  }
  for(const s of [...SCENES].reverse()){
   if(s.theme)$('picker-grid').prepend($('picker-scene-'+s.id));
+ }
+ for(const s of [...SCENES].reverse()){
+  if(s.fresh)$('picker-grid').prepend($('picker-scene-'+s.id));
  }
 }
 function loadPickerPhoto(pic) {
@@ -222,9 +256,9 @@ function act(action,value){
  if(next!==state){state=next;persist(storage,state);renderGarage();updateInspector();}
  if(outcome==='wrong'){dirty=true;setFeedback('Pas tout à fait. Réessaie ou prends un indice.','bad');$('answer').focus();}
  if(outcome==='empty')setFeedback('Entre un titre pour valider.','bad');
- if(outcome==='found'){dirty=false;setFeedback('Bien vu, l’objet est identifié !','ok');$('next').focus();}
+ if(outcome==='found'){dirty=false;editing(false);setFeedback('Bien vu, l’objet est identifié !','ok');$('next').focus();}
  if(outcome==='hint'&&dirty)setFeedback('');
- if(outcome==='revealed'){dirty=false;setFeedback('Tu peux passer à une autre pièce.');$('next').focus();}
+ if(outcome==='revealed'){dirty=false;editing(false);setFeedback('Tu peux passer à une autre pièce.');$('next').focus();}
 }
 function showLedger(){
  const score=getScore(state);
@@ -264,7 +298,7 @@ $('reset').onclick=()=>{$('reset-check').hidden=false;$('reset').hidden=true;$('
 $('cancel-reset').onclick=()=>{$('reset-check').hidden=true;$('reset').hidden=false;$('reset').focus();};
 $('confirm-reset').onclick=()=>{state={};persist(storage,state);renderGarage();showLedger();};
 document.querySelectorAll('[data-close]').forEach(n=>n.onclick=()=>$(n.dataset.close).close());
-$('inspect').addEventListener('close',()=>{if(!$('ledger').open&&!$('inspect').open&&(document.activeElement===document.body||$('inspect').contains(document.activeElement)))from?.focus({preventScroll:true});});
+inspector.addEventListener('close',()=>{editing(false);inspector.scrollTop=0;if(!$('ledger').open&&!inspector.open&&(document.activeElement===document.body||inspector.contains(document.activeElement)))from?.focus({preventScroll:true});});
 makeSwitcher();
 openScene(scene);
 for(const id of ['nav-explore','nav-scenes','nav-ledger','open-ledger'])$(id).disabled=false;

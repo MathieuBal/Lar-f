@@ -115,3 +115,24 @@
  .zoom-tools button:nth-child(2){max-width:62px;line-height:1.12}
  .picker-grid{gap:6px}
 }
+
+/* Move the form immediately on focus; iOS can report the smaller visual
+   viewport late when the toolbar is at the bottom (WebKit 265578). */
+@media(max-width:680px), (max-width:1024px) and (pointer:coarse){
+ #inspect[data-composing]{
+   position:fixed;inset:auto max(0px,env(safe-area-inset-right,0px)) auto max(0px,env(safe-area-inset-left,0px));
+   top:max(var(--sheet-top,0px),env(safe-area-inset-top,0px));
+   margin:0;width:auto;max-width:none;
+   max-height:calc(var(--sheet-max,100dvh) - max(env(safe-area-inset-top,0px),8px));
+   padding-bottom:6px;border-radius:0 0 16px 16px;
+   overscroll-behavior:contain;scroll-padding-block:8px;
+ }
+ #inspect[data-composing] .dialog-head{min-height:44px;padding-block:0}
+ #inspect[data-composing] .inspect-art,#inspect[data-composing] #intro-copy{display:none}
+ #inspect[data-composing] .inspection-content{padding:9px 10px 8px}
+ #inspect[data-composing] .inspection-content h2{font-size:clamp(1.05rem,5vw,1.35rem);margin-bottom:4px}
+ #inspect[data-composing] .guess-row{margin-top:5px}
+ #inspect[data-composing] .guess-row input,#inspect[data-composing] .guess-row button{min-height:46px;font-size:16px}
+ #inspect[data-composing] .feedback:empty{margin:0!important;min-height:0}
+ #inspect[data-composing][data-keyboard] .inspection-content{padding-top:6px}
+}

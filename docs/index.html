@@ -1,17 +1,17 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>laref · Labz</title><meta name="description" content="Explore plusieurs décors et retrouve les références aux films, séries et jeux vidéo."><meta name="theme-color" content="#17242b"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="laref"><link rel="stylesheet" href="./garage.css?v=9f958a547e3a"></head>
+<title>laref · Labz</title><meta name="description" content="Explore plusieurs décors et retrouve les références aux films, séries et jeux vidéo."><meta name="theme-color" content="#17242b"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="laref"><link rel="stylesheet" href="./garage.css?v=dossiers-policiers-2"></head>
 <body><main id="garage">
 <nav class="rail" aria-label="laref"><span class="brand">LAB<span>Z</span></span><span class="rail-copy">Jeu d’observation · Films, séries et jeux</span><button id="open-ledger" disabled class="rail-button" type="button">Carnet <span id="tray-count"></span></button></nav>
 <header class="scene-intro"><div><p class="eyebrow"><span class="lamp"></span> Chasse aux références</p><h1>laref</h1><p class="tagline">Explore les tableaux. Touche un détail suspect et retrouve son film, sa série ou son jeu.</p></div><div class="scene-score"><strong><span id="score">00</span><span class="divider"> / </span><span id="total"></span></strong><span>références trouvées</span><progress id="bar" max="1" value="0" aria-label="Références trouvées"></progress><p id="reveal-count" class="muted" hidden></p></div></header>
 <nav id="scene-switcher" class="scene-switcher" aria-label="Choisir un tableau"></nav>
 <section class="scene scene-v2" id="atelier" aria-labelledby="room-title">
-<div class="scene-toolbar"><div class="room-meta"><h2 id="room-title">Le garage</h2><span id="room-count" aria-live="polite"></span></div><div class="zoom-tools" aria-label="Agrandir ou réduire le décor"><button id="zoom-out" type="button" aria-label="Dézoomer">−</button><button id="zoom-fit" type="button" aria-label="Revenir à la vue entière">Vue entière</button><button id="zoom-in" type="button" aria-label="Zoomer">+</button></div></div>
+<div class="scene-toolbar"><div class="room-meta"><h2 id="room-title">Le garage</h2><span id="room-count" aria-live="polite"></span></div><div class="zoom-tools" aria-label="Agrandir ou réduire le décor"><button id="zoom-out" type="button" aria-label="Dézoomer">−</button><button id="zoom-fit" type="button" aria-label="Revenir à la vue entière">Vue entière</button><button id="zoom-in" type="button" aria-label="Zoomer">+</button><button id="show-targets" type="button" aria-label="Afficher les zones à examiner" aria-pressed="false">Repères</button></div></div>
 <div class="scene-window" id="scene-window" data-zoomed="false" tabindex="0" aria-label="Illustration du garage. Utilisez les commandes de zoom pour mieux voir les détails.">
 <div class="scene-canvas" id="racks"><img id="scene-image" src="./art/garage-expanded.svg" alt="Un garage de nuit : une voiture aux portes relevées, des étagères et un établi sous les lampes." draggable="false" width="1200" height="800"></div>
 </div>
-<p id="scene-load" class="scene-load" role="status" hidden></p>
-<p class="scene-help" id="scene-help">Fais glisser le décor, puis touche un objet. « Vue entière » te rend le plan d’ensemble.</p>
+<div class="scene-load" id="scene-load" role="status" hidden><span id="load-message"></span> <button id="retry-scene" type="button" hidden>Réessayer</button></div>
+<p class="scene-help" id="scene-help">Touche un objet pour l’examiner. « Repères » indique les objets qui cachent une référence.</p>
 </section>
 <section class="after" aria-label="Règles rapides"><span class="serial">LABZ / 001</span><p>Les titres français et anglais sont acceptés. Ta progression est sauvegardée sur cet appareil.</p><button id="finish" type="button" class="rail-button" hidden>Voir mon inventaire</button></section>
 <footer>LABZ · Jeu d’observation · Décors originaux.</footer>
@@ -30,5 +30,5 @@
 <div class="dialog-head"><span class="eyebrow">Inventaire</span><button class="close" type="button" data-close="ledger" aria-label="Fermer le carnet" autofocus>×</button></div>
 <h2 id="ledger-title">Carnet des trouvailles</h2><p id="ledger-info"></p><ol id="ledger-list"></ol>
 <div class="ledger-actions"><button id="reset" type="button" class="quiet">Réinitialiser la partie</button><div id="reset-check" hidden><p>Effacer la progression de tous les tableaux sur cet appareil ?</p><button id="confirm-reset" type="button" class="quiet">Oui, recommencer</button><button id="cancel-reset" type="button" class="quiet">Annuler</button></div></div>
-</div></dialog><script type="module" src="./garage.mjs?v=9f958a547e3a"></script>
+</div></dialog><script type="module" src="./garage.mjs?v=dossiers-policiers-2"></script>
 </body></html>

@@ -1,3 +1,4 @@
+import {crimePack} from './crime-pack.mjs';
 import {SCENES} from "./scene-layout.mjs?v=9f958a547e3a";
 import {extras} from "./extra-references.mjs?v=9f958a547e3a";
 import {newBoardRefs} from './new-boards.mjs?v=9f958a547e3a';
@@ -223,4 +224,4 @@ const initial=[
 
 
 const onMap=new Set(SCENES.flatMap(s=>Object.keys(s.placements)));
-export const REFERENCES=[...new Map([...initial,...extras,...newBoardRefs,...expansion,...ninthReel,...worldsPack,...horrorPack,...genrePack].map(ref=>[ref.id,ref])).values()].filter(ref=>onMap.has(ref.id));
+export const REFERENCES=[...new Map([...initial,...extras,...newBoardRefs,...expansion,...ninthReel,...worldsPack,...horrorPack,...genrePack,...crimePack].map(ref=>[ref.id,ref])).values()].filter(ref=>onMap.has(ref.id));

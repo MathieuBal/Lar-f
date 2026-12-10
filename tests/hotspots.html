@@ -1,0 +1,50 @@
+<!doctype html><meta charset=utf-8><title>LaRéf QA</title><style>body{margin:0}iframe{border:0;display:block}</style><pre id=report>Starting</pre><script type=module>
+import {SCENES} from '../docs/scene-layout.mjs';
+let n=0, lines=[];
+const out=document.querySelector('#report');
+const msg=s=>{lines.push(s);out.textContent=lines.join('\n')};
+const tick=ms=>new Promise(r=>setTimeout(r,ms));
+function check(value,msg){if(!value)throw new Error(msg)}
+try{
+ for(const width of [320,390,1100]){
+  const frame=document.createElement('iframe');frame.width=width;frame.height=700;frame.src='../docs/?qa='+width;
+  document.body.append(frame);await new Promise(r=>frame.onload=r);
+  const win=frame.contentWindow,d=frame.contentDocument,$=id=>d.getElementById(id);
+  const initialScene=$('room-title').textContent;
+  let count=0;
+  let passes=[];
+  for(const s of SCENES){
+   $('scene-tab-'+s.id).click();
+   for(let i=0;$('racks').inert&&i<200;i++)await tick(25);
+   check(!$('racks').inert&&$('scene-image').naturalWidth>0,'failed to load '+s.id);
+   $('show-targets').click();
+   check($('racks').classList.contains('show-targets'),'Repères inactive');
+   $('show-targets').click();
+   for(const fit of width<400?[true,false]:[true]){
+    if(fit)$('zoom-fit').click();else {$('zoom-in').click();$('zoom-in').click();}
+    for(const id of Object.keys(s.placements)){
+     const button=$('prop-'+id);
+     button.scrollIntoView({block:'center',inline:'center',behavior:'instant'});
+     const b=button.getBoundingClientRect();
+     const x=b.left+b.width/2,y=b.top+b.height/2;
+     const target=d.elementFromPoint(x,y);
+     check($('racks').contains(target),width+' '+s.id+'/'+id+' hit outside image: '+target?.id);
+     target.dispatchEvent(new win.PointerEvent('click',{bubbles:true,clientX:x,clientY:y,pointerType:width<400?'touch':'mouse',detail:1}));
+     const inspector=$('inspect');
+     check(inspector.open&&inspector.dataset.reference===id,width+' '+s.id+'/'+id+' returned '+inspector.dataset.reference);
+     inspector.querySelector('[data-close]').click();
+     count++;
+    }
+   }
+   passes.push(s.id);
+   out.textContent=lines.join('\n')+'\n'+width+' px: '+passes.length+'/'+SCENES.length+' tableaux…';
+  }
+  n+=count;
+  msg(width+' px: '+count+' zones vérifiées · '+SCENES.length+' tableaux');
+  // Restore previously-open scene in this isolated test browsing origin.
+  [...d.querySelectorAll('#scene-switcher button')].find(x=>x.querySelector('.room-tab-label').textContent===initialScene)?.click();
+  frame.remove();
+ }
+ msg('OK '+n+' interactions');
+}catch(err){msg('ERREUR: '+err.stack);}
+</script>

@@ -1,7 +1,7 @@
 
-import {SCENES,SIZE,focusRect} from './scene-layout.mjs?v=9f958a547e3a';
-import {REFERENCES} from './references.mjs?v=9f958a547e3a';
-import {loadState,persist,getRecord,getScore,transition} from './engine.mjs?v=9f958a547e3a';
+import {SCENES,SIZE,focusRect} from './scene-layout.mjs?v=dossiers-policiers-3';
+import {REFERENCES} from './references.mjs?v=dossiers-policiers-3';
+import {loadState,persist,getRecord,getScore,transition} from './engine.mjs?v=dossiers-policiers-3';
 const $=id=>document.getElementById(id);
 const storage=(()=>{try{return window.localStorage}catch{return null}})();
 const labels={film:'Film',jeu:'Jeu vidéo',serie:'Série'};

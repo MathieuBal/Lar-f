@@ -1,5 +1,5 @@
 
-import {REFERENCES} from './references.mjs?v=9f958a547e3a';
+import {REFERENCES} from './references.mjs?v=dossiers-policiers-3';
 export const KEY='labz:garage-des-mondes:v1';
 export function normalize(value){
  return String(value??'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/œ/g,'oe').replace(/æ/g,'ae').replace(/[^a-z0-9]+/g,' ').trim();

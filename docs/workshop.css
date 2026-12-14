@@ -14,7 +14,7 @@ body:has(#workshop:not([hidden])){overflow:hidden}
 #workshop small{display:block;color:#ffca81;font:700 10px/1.5 system-ui;letter-spacing:.18em}
 #found3d,.controls,#help3d,#leave{background:#121719d9;border:1px solid #ffe6bc50;color:#fff3d8;backdrop-filter:blur(12px);border-radius:24px;box-shadow:0 3px 14px #0004}
 #found3d{margin-left:auto;padding:7px 14px;font:600 14px monospace}
-#workshop button{min-width:44px;min-height:44px;line-height:1;cursor:pointer}
+#workshop button{touch-action:manipulation;min-width:44px;min-height:44px;line-height:1;cursor:pointer}
 .controls,#help3d,#direction{left:50%;transform:translateX(-50%)}
 .controls{bottom:max(15px,env(safe-area-inset-bottom));padding:2px;gap:0}
 .controls button{font-size:21px;border-radius:24px;background:transparent;color:inherit;border:0}

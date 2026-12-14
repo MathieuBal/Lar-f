@@ -1,5 +1,6 @@
 import * as T from './vendor/three.mjs';
-import {garageParts,pieces,drawPiece} from './objects.mjs';
+import {garageParts,pieces} from './objects.mjs';
+import {loadProps,paintProp,lightProp,castTexture,displayBase,detailView,cloche,sphereRelief,toolRack} from './workshop-props.mjs';
 import {SCENES} from './scene-layout.mjs';
 
 const {sin,cos,PI}=Math,turn=2*PI;
@@ -131,7 +132,8 @@ function shower(world){
 }
 export async function makeWorld(){
  const world=new T.Scene(),soft=grad(),jobs=[],targets=[];
- const [parts,texture]=await Promise.all([garageParts(),new T.TextureLoader().loadAsync(new URL('./art/workshop.webp',import.meta.url).href)]);
+ const originals=new Map();
+ const [parts,sheet,texture]=await Promise.all([garageParts(),loadProps(),new T.TextureLoader().loadAsync(new URL('./art/workshop.webp',import.meta.url).href)]);
  if(!parts)throw Error('Missing garage assets');
  texture.colorSpace=T.SRGBColorSpace;
  const globe=new T.SphereGeometry(16,144,72);globe.scale(-1,1,1);globe.rotateY(-PI/2);
@@ -143,27 +145,46 @@ export async function makeWorld(){
  jobs.push(ventilator(world,soft),hangingLight(world,soft),shower(world));
  // [probe x, bottom y, horizontal width in probe pixels, range].
  const placement={
-  delorean:[885,557,310,3.6],bb8:[674,555,47,3.85],ball:[1080,580,35,3.1],
-  lights:[1692,344,103,5.1],police:[92,519,68,5.4],tri:[1594,435,49,5],
-  portal:[263,586,108,3.65],mask:[461,462,64,4.35],pipboy:[557,460,39,4.55],
-  scooby:[198,368,59,5.1],pick:[1144,423,49,5.25],minion:[1188,559,39,3.9],
-  walle:[1459,458,58,4.2],donut:[1311,455,42,4.22],ring:[1363,457,29,4.2],
-  amber:[1512,453,36,4.3],pills:[1406,454,44,4.3]
+  delorean:[886,555,298,3.6],bb8:[608,457,29,3.85],ball:[1060,569,27,3.1],
+  lights:[1696,357,95,5.1],police:[93,530,73,5.4],tri:[1594,447,45,5],
+  portal:[258,592,85,3.65],mask:[466,462,45,4.35],pipboy:[550,461,33,4.55],
+  scooby:[194,368,48,5.1],pick:[1189,417,34,5.25],minion:[1149,452,27,3.9],
+  walle:[1465,456,38,4.2],donut:[1311,456,37,4.22],ring:[1354,457,23,4.2],
+  amber:[1513,454,32,4.3],pills:[1405,456,41,4.3]
  };
  for(const item of pieces(SCENES[0])){
   const {id,x,y,w,h}=item,[u,v,span,d]=placement[id];
-  const art=canvas(Math.ceil(w*1.65),Math.ceil(h*1.65)),ctx=art.getContext('2d');
-  ctx.scale(art.width/w,art.height/h);ctx.translate(-x,-y);
-  drawPiece(ctx,parts.room.image,item);
-  const W=2*d*Math.tan(span*unit/2),H=W*h/w;
+  const source=paintProp(item,sheet,parts.room.image);
+  originals.set(id,source);
+  const art=lightProp(source,id),ctx=art.getContext('2d');
+  const W=2*d*Math.tan(span*unit/2),H=W*art.height/art.width;
   const anchor=mount(world,new T.Group(),u,v,d);
+  const miniature=['bb8','minion','walle'].includes(id);
   const node=surface(anchor,W,H,map(art));node.position.y=H/2;
+  if(miniature){
+   displayBase(anchor,W,1);node.position.y+=W*.089;cloche(anchor,W,H);
+  }
   node.material.alphaTest=.09;node.material.depthWrite=true;node.renderOrder=1;
+  if(id==='pick')toolRack(anchor,W,H);
+  if(id==='ball')sphereRelief(node,W);
   node.userData={id,alpha:ctx.getImageData(0,0,art.width,art.height),u,v};targets.push(node);
   const wall=['lights','tri','pick'].includes(id);
-  if(item.sprite)node.material.color.setHex(0xe4cdb9);
+  if(miniature)node.material.color.setHex(0xf8e2c7);
+  const cast=surface(anchor,W*1.32,wall?H*1.2:W*.56,castTexture(art,wall),0x0c0602,wall?.72:.58);
+  cast.position.set(W*(wall?.04:-.08),wall?H*.44:W*.08,-.035);
+  if(id==='delorean'){
+   cast.position.set(0,.086,-.035);cast.scale.y=.35;cast.rotation.z=.066;
+  }
   const shadow=surface(anchor,W*1.5,wall?H*1.5:W*(id==='delorean'?.22:.35),soft,0x050200,.98);
   shadow.position.set(0,wall?H*.44:.005,-.015);
+  if(id==='delorean'||id==='police'||id==='portal'){
+   const reflected=surface(anchor,W,H,map(art),0xd6ac87,.17);
+   reflected.scale.y=-.45;reflected.position.set(0,-H*.225,-.022);
+   reflected.material.onBeforeCompile=shader=>{
+    shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',
+     '#include <map_fragment>\ndiffuseColor.a *= pow(1.0-vMapUv.y,3.0);');
+   };
+  }
   if(id==='delorean'){
    shadow.scale.set(1.09,1.35,1);
    shadow.rotation.z=.067;shadow.position.y=.125;
@@ -186,12 +207,24 @@ export async function makeWorld(){
    const contact=surface(anchor,W*1.25,W*.16,soft,0x060300,.98);
    contact.position.set(0,.01,-.005);
   }
+  if(id==='pipboy'||id==='police'){
+   const terminal=id==='pipboy';
+   const lamp=surface(anchor,W*.54,W*.49,soft,terminal?0x87ff40:0xffaf55,.3,true);
+   lamp.position.set(terminal?W*.194:W*.044,H*.65,.015);
+   lamp.renderOrder=2;
+   jobs.push(t=>{lamp.material.opacity=terminal?.16+.1*sin(t*4.3):.18+.08*sin(t*2.7)});
+  }
   if(id==='portal'||id==='lights'){
    const lights=id==='portal'?[[982,494,0x008cff],[1124,494,0xff650b]]:
     [[122,77,0xff2a00],[159,89,0x3affad],[205,95,0xffc72b],[235,96,0x4abaff],[275,90,0xff3040],[310,80,0xffb634],[152,126,0xff6800],[203,132,0x00ffca],[247,131,0xff2233],[178,165,0xffb634],[236,162,0x39baff],[291,162,0xff2c0f]];
    lights.forEach(([a,b,col],i)=>{
     const portal=id==='portal',light=surface(anchor,W*(portal?.48:.23),H*(portal?1.35:.38),soft,col,1,true);
     light.position.set(((a-x)/w-.5)*W,(1-(b-y)/h)*H,.018);light.renderOrder=2;
+    if(portal){
+     const glow=surface(anchor,W*.76,W*.18,soft,col,.46,true);
+     glow.position.set(light.position.x,-.012,.025);
+     jobs.push(t=>{glow.material.opacity=.32+.12*sin(4*t+i)});
+    }
     jobs.push(t=>{light.material.opacity=portal?.38+.17*sin(4*t+i):.08+.91*Math.max(0,cos(i*.95-t*3))**4;});
    });
   }
@@ -206,5 +239,5 @@ export async function makeWorld(){
  const dust=new T.BufferGeometry();dust.setAttribute('position',new T.BufferAttribute(points,3));
  const motes=new T.Points(dust,new T.PointsMaterial({color:0xffe0b0,map:soft,size:.026,transparent:true,opacity:.46,depthWrite:false}));
  world.add(motes);jobs.push(t=>{motes.rotation.y=t*.024;motes.position.y=.23*sin(t*.4)});
- return {world,targets,animate(t){for(const job of jobs)job(t)}};
+ return {world,targets,detail:id=>detailView(originals.get(id)),animate(t){for(const job of jobs)job(t)}};
 }

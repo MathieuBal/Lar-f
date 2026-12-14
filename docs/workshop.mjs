@@ -1,11 +1,11 @@
 import * as T from './vendor/three.mjs';
-import {makeWorld} from './workshop-world.mjs';
+import {makeWorld} from './workshop-world.mjs?v=accessoires2';
 
 export async function createWorkshop({refs,status,inspectItem}){
  const $=id=>document.getElementById(id);
  const view=$('look'),help=$('help3d'),pins=$('pins'),toggle=$('pins3d');
  const renderer=new T.WebGLRenderer({canvas:view,antialias:true,alpha:false});
- const {world,targets,animate}=await makeWorld();
+ const {world,targets,animate,detail}=await makeWorld();
  const camera=new T.PerspectiveCamera(65,1,.05,30),ray=new T.Raycaster();
  const motion=matchMedia('(prefers-reduced-motion: reduce)');
  const clamp=T.MathUtils.clamp;
@@ -61,7 +61,7 @@ export async function createWorkshop({refs,status,inspectItem}){
   yaw=a%(2*Math.PI);pitch=clamp(b,-1.47,1.47);zoom=clamp(z, .64,3.8);
   help.hidden=true;schedule();
  }
- function pick(x,y){
+ function pick(x,y,touch){
   const r=view.getBoundingClientRect();
   ray.setFromCamera({x:(x-r.left)/r.width*2-1,y:1-(y-r.top)/r.height*2},camera);
   for(const {object,uv} of ray.intersectObjects(targets,false)){
@@ -69,6 +69,18 @@ export async function createWorkshop({refs,status,inspectItem}){
    const a=Math.floor(uv.x*alpha.width),b=Math.floor((1-uv.y)*alpha.height);
    if(alpha.data[(b*alpha.width+a)*4+3]>35){inspectItem(refs.find(ref=>ref.id===id));return;}
   }
+  // Give very small items a fingertip-sized target without capturing empty
+  // space inside large silhouettes. A true hit always wins over a near miss.
+  if(!touch)return;
+  let best=null,limit=21;
+  for(const marker of markers){
+   const {target}=marker;
+   target.getWorldPosition(position).project(camera);
+   if(position.z<0||position.z>1)continue;
+   const distance=Math.hypot((position.x+1)*r.width/2+r.left-x,(1-position.y)*r.height/2+r.top-y);
+   if(distance<limit){limit=distance;best=marker;}
+  }
+  if(best)inspectItem(best.ref);
  }
  const gap=()=>{const [a,b]=touches.values();return Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))};
  view.onpointerdown=e=>{
@@ -92,7 +104,7 @@ export async function createWorkshop({refs,status,inspectItem}){
   if(touches.size){
    const [p]=touches.values();drag={...p,yaw,pitch,zoom,moved:true,gap:touches.size>1?gap():0};return;
   }
-  if(drag&&!drag.moved&&e.type==='pointerup')pick(e.clientX,e.clientY);
+  if(drag&&!drag.moved&&e.type==='pointerup')pick(e.clientX,e.clientY,e.pointerType!=='mouse');
   drag=null;
  }
  view.onpointerup=view.onpointercancel=view.onlostpointercapture=release;
@@ -122,6 +134,7 @@ export async function createWorkshop({refs,status,inspectItem}){
  document.querySelectorAll('dialog').forEach(d=>d.addEventListener('close',schedule));
  view.addEventListener('webglcontextrestored',resize);
  return {
+  detail,
   start(){
    run=true;resize();refresh();pause(paused);animate(t);
    help.hidden=false;help.textContent='Glisse pour regarder autour de toi. Touche un objet pour l’examiner.';

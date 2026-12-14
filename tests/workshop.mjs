@@ -52,6 +52,7 @@ try{
    if(seen.has(id))continue;
    await p.locator('[data-clue="'+id+'"]').click();
    assert.equal(await p.locator('#inspect').getAttribute('data-reference'),id);
+   assert.ok(await p.locator('#inspect-art canvas').first().evaluate(c=>c.width>20&&c.height>20&&c.getContext('2d').getImageData(0,0,c.width,c.height).data.some((n,i)=>i%4===3&&n>100)),id+' inspection');
    await p.locator('[data-close=inspect]').click();seen.add(id);
   }
   await p.mouse.move(489,310);await p.mouse.wheel(0,227);

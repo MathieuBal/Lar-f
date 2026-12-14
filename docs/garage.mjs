@@ -301,7 +301,7 @@ function inspect(ref,source){
  if(!Object.hasOwn(scene.placements,ref.id))return;
  from=source??null;current=ref;dirty=false;
  inspector.dataset.reference=ref.id;
- showItem(detail(ref),ref.id);
+ showItem(!workshop.hidden&&visit?visit.detail(ref.id):detail(ref),ref.id);
  $('answer').value='';setFeedback('');updateInspector();openDialog($('inspect'));
 }
 function act(action,value){
@@ -386,7 +386,7 @@ async function route(){
  animateScene(null);
  score3d();$('leave').focus();
  try{
-  loadVisit??=import('./workshop.mjs').then(m=>m.createWorkshop({
+  loadVisit??=import('./workshop.mjs?v=accessoires2').then(m=>m.createWorkshop({
    refs:refsFor(SCENES[0]),status:id=>getRecord(state,id).status,
    inspectItem:ref=>inspect(ref,$('look'))
   }));

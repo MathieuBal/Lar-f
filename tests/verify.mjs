@@ -58,3 +58,15 @@ for(const scene of Object.values(cues)){
   for(const area of scene[effect]||[])assert.ok(Array.isArray(area)&&area.length===4&&area.every(Number.isFinite));
  }
 }
+
+import {silhouettes} from '../docs/silhouettes.mjs';
+import {sprites,outlines} from '../docs/objects.mjs';
+import {windows} from '../docs/glass.mjs';
+for(const scene of SCENES){
+ const ids=scene.id==='garage'?[...sprites,...Object.keys(outlines)]:Object.keys(silhouettes[scene.id]);
+ assert.deepEqual(ids.sort(),Object.keys(scene.placements).sort(),scene.id);
+ for(const points of windows[scene.id]||[]){
+  assert.ok(points.length>=6&&points.length%2===0);
+  assert.ok(points.every((n,i)=>Number.isFinite(n)&&n>=0&&n<=(i%2?800:1200)),scene.id);
+ }
+}

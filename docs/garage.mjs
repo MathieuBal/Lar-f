@@ -1,4 +1,6 @@
-import {atmosphere} from './atmosphere.mjs?v=1';
+import {isolatedDetail} from './objects.mjs';
+import {inspectorControls} from './inspect.mjs';
+import {atmosphere} from './atmosphere.mjs?v=2';
 
 import {SCENES,SIZE,focusRect} from './scene-layout.mjs?v=dossiers-policiers-3';
 import {REFERENCES} from './references.mjs?v=dossiers-policiers-3';
@@ -12,6 +14,7 @@ let scene=SCENES.find(s=>s.id===savedScene)??SCENES[0];
 const refsFor=s=>REFERENCES.filter(r=>Object.hasOwn(s.placements,r.id));
 function el(tag,cl,content){const node=document.createElement(tag);if(cl)node.className=cl;if(content!==undefined)node.textContent=content;return node;}
 function detail(ref){
+ const item=isolatedDetail(scene,ref.id,$('scene-image'));if(item)return item;
  const [x,y,w,h]=focusRect(scene.placements[ref.id]);
  const n=el('div','photo-detail'), pic=el('img');
  pic.src=scene.image;pic.alt='';pic.draggable=false;
@@ -29,6 +32,7 @@ function syncNav(){
  }
 }
 const inspector=$('inspect'), answer=$('answer'), composer=$('guess');
+const showItem=inspectorControls($('inspect-art'));
 const compactInspector=window.matchMedia('(max-width:680px), (max-width:1024px) and (pointer:coarse)');
 let viewportFrame=0;
 function editing(on){
@@ -131,7 +135,8 @@ function hotspotAt(clientX,clientY,coarse){
  if(x<0||y<0||x>photo.width||y>photo.height)return null;
  let best=null, distance=Infinity;
  for(const [id,p] of Object.entries(scene.placements)){
-  const [left,top,w,h]=p.map((n,i)=>n*(i%2===0 ? photo.width/SIZE.width : photo.height/SIZE.height));
+  const [sx,sy]=animateScene.offset(id);
+  const [left,top,w,h]=[p[0]+sx,p[1]+sy,p[2],p[3]].map((n,i)=>n*(i%2===0 ? photo.width/SIZE.width : photo.height/SIZE.height));
   const dx=Math.abs(x-left-w/2),dy=Math.abs(y-top-h/2);
   const gap=Math.hypot(Math.max(0,dx-w/2),Math.max(0,dy-h/2));
   if(gap>0&&(!coarse||gap>8))continue;
@@ -232,7 +237,7 @@ function openScene(target){
  const retry=$('retry-scene');
  image.onload=image.onerror=null;
  canvas.inert=true;status.hidden=false;retry.hidden=true;$('load-message').textContent='Chargement du décor…';
- const ready=()=>{if(seq!==sceneLoad)return;canvas.inert=false;status.hidden=true;animateScene(target.id);};
+ const ready=()=>{if(seq!==sceneLoad)return;canvas.inert=false;status.hidden=true;animateScene(target);};
  const failed=()=>{
   if(seq!==sceneLoad)return;
   $('load-message').textContent='Le décor n’a pas chargé.';
@@ -296,7 +301,7 @@ function inspect(ref,source){
  if(!Object.hasOwn(scene.placements,ref.id))return;
  from=source??null;current=ref;dirty=false;
  inspector.dataset.reference=ref.id;
- $('inspect-art').replaceChildren(detail(ref));
+ showItem(detail(ref),ref.id);
  $('answer').value='';setFeedback('');updateInspector();openDialog($('inspect'));
 }
 function act(action,value){

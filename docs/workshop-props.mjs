@@ -144,23 +144,3 @@ export function sphereRelief(node,w){
  node.geometry.dispose();node.geometry=geo;
  node.material=new T.MeshStandardMaterial({map:node.material.map,metalness:.22,roughness:.27,envMapIntensity:1.55});
 }
-
-// Wall rack with a perforated face and four brass fasteners.
-export function toolRack(anchor,w,h){
- const face=canvas(256,256),c=face.getContext('2d');
- const grad=c.createLinearGradient(0,0,45,256);
- grad.addColorStop(0,'#70513b');grad.addColorStop(1,'#291c13');
- c.fillStyle=grad;c.fillRect(0,0,256,256);
- for(let i=12;i<256;i+=16)for(let j=12;j<256;j+=16){
-  c.fillStyle='#956b4a';c.fillRect(i,j+1,4,5);
-  c.fillStyle='#130e0a';c.fillRect(i,j,4,5);
- }
- const texture=new T.CanvasTexture(face);texture.colorSpace=T.SRGBColorSpace;
- const panel=new T.Mesh(new T.BoxGeometry(w*1.25,h*1.25,.04),new T.MeshStandardMaterial({map:texture,roughness:.7}));
- panel.position.set(0,h/2,-.057);anchor.add(panel);
- const metal=new T.MeshStandardMaterial({color:0xc5934a,metalness:.75,roughness:.35});
- for(const x of [-.54,.54])for(const y of [-.045,1.045]){
-  const bolt=new T.Mesh(new T.CylinderGeometry(.021,.021,.022,6),metal);
-  bolt.rotation.x=Math.PI/2;bolt.position.set(w*x,y*h,-.034);anchor.add(bolt);
- }
-}

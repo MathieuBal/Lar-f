@@ -386,7 +386,7 @@ async function route(){
  animateScene(null);
  score3d();$('leave').focus();
  try{
-  loadVisit??=import('./workshop.mjs?v=accessoires2').then(m=>m.createWorkshop({
+  loadVisit??=import('./workshop.mjs?v=plans3').then(m=>m.createWorkshop({
    refs:refsFor(SCENES[0]),status:id=>getRecord(state,id).status,
    inspectItem:ref=>inspect(ref,$('look'))
   }));

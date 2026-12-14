@@ -1,11 +1,12 @@
 import * as T from './vendor/three.mjs';
-import {makeWorld} from './workshop-world.mjs?v=accessoires2';
+import {makeWorld} from './workshop-world.mjs?v=plans3';
 
 export async function createWorkshop({refs,status,inspectItem}){
  const $=id=>document.getElementById(id);
  const view=$('look'),help=$('help3d'),pins=$('pins'),toggle=$('pins3d');
  const renderer=new T.WebGLRenderer({canvas:view,antialias:true,alpha:false});
- const {world,targets,animate,detail}=await makeWorld();
+ const {world,targets,blockers,animate,detail}=await makeWorld();
+ const solids=[...targets,...blockers];
  const camera=new T.PerspectiveCamera(65,1,.05,30),ray=new T.Raycaster();
  const motion=matchMedia('(prefers-reduced-motion: reduce)');
  const clamp=T.MathUtils.clamp;
@@ -39,6 +40,8 @@ export async function createWorkshop({refs,status,inspectItem}){
  const position=new T.Vector3();
  function paint(){
   camera.rotation.set(pitch,-yaw,0,'YXZ');
+  // A small neck pivot gives the near tools more travel than the back wall.
+  camera.position.set(.112*Math.sin(yaw)*Math.cos(pitch),.078*Math.sin(pitch),-.112*Math.cos(yaw)*Math.cos(pitch));
   camera.zoom=zoom;camera.updateProjectionMatrix();camera.updateMatrixWorld();
   renderer.render(world,camera);
   $('direction').style.backgroundPositionX=(-yaw*180/Math.PI*2)+'px';
@@ -64,10 +67,10 @@ export async function createWorkshop({refs,status,inspectItem}){
  function pick(x,y,touch){
   const r=view.getBoundingClientRect();
   ray.setFromCamera({x:(x-r.left)/r.width*2-1,y:1-(y-r.top)/r.height*2},camera);
-  for(const {object,uv} of ray.intersectObjects(targets,false)){
+  for(const {object,uv} of ray.intersectObjects(solids,false)){
    const {alpha,id}=object.userData;
    const a=Math.floor(uv.x*alpha.width),b=Math.floor((1-uv.y)*alpha.height);
-   if(alpha.data[(b*alpha.width+a)*4+3]>35){inspectItem(refs.find(ref=>ref.id===id));return;}
+   if(alpha.data[(b*alpha.width+a)*4+3]>(id?35:119)){if(id)inspectItem(refs.find(ref=>ref.id===id));return;}
   }
   // Give very small items a fingertip-sized target without capturing empty
   // space inside large silhouettes. A true hit always wins over a near miss.

@@ -1,0 +1,30 @@
+.visit{display:flex;align-items:center;gap:8px;text-decoration:none;color:#ffd69a;border:1px solid #aa8555;border-radius:8px;padding:8px 14px;font-weight:650;white-space:nowrap;background:#ffc5750d}
+.visit svg{width:20px;height:20px}
+@media(max-width:680px){.app-dock{grid-template-columns:repeat(4,1fr)}.app-dock button{padding-inline:1px}}
+body:has(#workshop:not([hidden])){overflow:hidden}
+#workshop{position:fixed;inset:0;z-index:20;background:#110e0b;color:#fff4db;user-select:none;isolation:isolate;overscroll-behavior:none}
+#workshop::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;background:linear-gradient(#080706b5,transparent 16%,transparent 80%,#070709a8)}
+#look,#pins{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;outline:none;z-index:-2}
+#look:active{cursor:grabbing}
+#pins{z-index:0;pointer-events:none;overflow:hidden}
+#workshop header,.controls,#help3d,#direction{position:absolute;display:flex;align-items:center;gap:10px}
+#workshop header{top:max(14px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));right:max(16px,env(safe-area-inset-right));text-shadow:0 2px 6px black;pointer-events:none}
+#workshop header button{pointer-events:auto;font-size:23px}
+#workshop h2{color:inherit;font:600 23px/1.1 Georgia,serif;margin:0}
+#workshop small{display:block;color:#ffca81;font:700 10px/1.5 system-ui;letter-spacing:.18em}
+#found3d,.controls,#help3d,#leave{background:#121719d9;border:1px solid #ffe6bc50;color:#fff3d8;backdrop-filter:blur(12px);border-radius:24px;box-shadow:0 3px 14px #0004}
+#found3d{margin-left:auto;padding:7px 14px;font:600 14px monospace}
+#workshop button{min-width:44px;min-height:44px;line-height:1;cursor:pointer}
+.controls,#help3d,#direction{left:50%;transform:translateX(-50%)}
+.controls{bottom:max(15px,env(safe-area-inset-bottom));padding:2px;gap:0}
+.controls button{font-size:21px;border-radius:24px;background:transparent;color:inherit;border:0}
+.controls #pins3d{font:600 13px system-ui;padding-inline:14px}
+.controls button:hover,#pins3d[aria-pressed=true]{background:#e8c68b33;color:#ffdb91}
+#help3d{bottom:calc(80px + env(safe-area-inset-bottom));text-align:center;width:max-content;max-width:90%;font:500 13px/1.4 system-ui;padding:9px 16px;pointer-events:none}
+#help3d[hidden],#pins button[hidden]{display:none}
+#pins button{position:absolute;pointer-events:auto;transform:translate(-50%,-50%);background:transparent;border:none;display:grid;place-items:center}
+#pins button span{width:17px;height:17px;border-radius:50%;border:2px solid #fff4ce;box-shadow:0 0 0 5px #ffb64b42,0 1px 5px #000;background:#c66826;color:white;font:700 12px/14px system-ui}
+#pins button.done span{background:#285846;width:21px;height:21px;line-height:17px}
+#direction{top:max(32px,env(safe-area-inset-top));width:130px;height:12px;pointer-events:none;background:repeating-linear-gradient(90deg,#ffecd983 0 1px,transparent 1px 10px);mask-image:linear-gradient(90deg,transparent,black 28% 72%,transparent)}
+#direction span{position:absolute;left:50%;width:2px;height:18px;background:#ffbc5f}
+@media(max-width:530px){#direction{display:none}}

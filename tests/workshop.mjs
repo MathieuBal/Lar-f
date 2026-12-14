@@ -1,0 +1,62 @@
+import {createRequire} from 'node:module';
+import assert from 'node:assert/strict';
+import {SCENES} from '../docs/scene-layout.mjs';
+const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE||'playwright');
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM||undefined,
+ args:['--no-sandbox','--enable-unsafe-swiftshader','--use-angle=swiftshader']});
+const errors=[];
+const url=process.env.LAREF_URL||'http://localhost:8147/docs/';
+try{
+ const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+ page.on('pageerror',e=>errors.push(e.message));
+ page.setDefaultTimeout(12500);
+ await page.goto(url);
+ await page.locator('#open-3d').tap();
+ await page.waitForSelector('#pins button',{state:'attached'});
+ await page.locator('#pause3d').tap();
+ assert.equal(await page.locator('#pause3d').getAttribute('aria-pressed'),'false');
+ assert.equal(await page.locator('[data-clue]').count(),17);
+ await page.locator('#pins3d').tap();
+ const car=page.locator('[data-clue=delorean]');
+ await car.waitFor();
+ const start=await car.boundingBox();
+ const client=await page.context().newCDPSession(page);
+ const touch=(type,x,y)=>client.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y}]});
+ await touch('touchStart',320,320);await touch('touchMove',190,310);await touch('touchMove',50,320);await touch('touchEnd');
+ await page.waitForFunction(()=>document.querySelector('[data-clue=delorean]').hidden);
+ assert.ok(!await page.locator('#inspect').isVisible());
+ await page.locator('#home3d').tap();await car.waitFor();
+ await page.locator('#pins3d').tap();
+ await page.touchscreen.tap(start.x+22,start.y+33);
+ assert.equal(await page.locator('#inspect').getAttribute('data-reference'),'delorean');
+ await page.locator('#answer').fill('Retour vers le futur');await page.locator('#answer').press('Enter');
+ await page.locator('#next').tap();
+ assert.equal(await page.locator('#found3d').textContent(),'1 / 17');
+ await page.locator('#leave').tap();
+ assert.equal(await page.locator('#score').textContent(),'01');
+ console.log('Mobile drag, pause, ray pick, score and exit OK');
+ await page.close();
+ const p=await browser.newPage({viewport:{width:960,height:590},reducedMotion:'reduce'});
+ p.on('pageerror',e=>errors.push(e.message));
+ await p.goto(url);await p.locator('.visit').click();
+ await p.waitForSelector('#pins button',{state:'attached'});
+ await p.locator('#pins3d').click();
+ const seen=new Set();
+ await p.keyboard.press('ArrowUp');
+ for(let i=0;i<9;i++){
+  await p.waitForTimeout(300);
+  const ids=await p.locator('#pins button:visible').evaluateAll(nodes=>nodes.filter(n=>{
+   const r=n.getBoundingClientRect();return r.x>20&&r.x<900&&r.y>10&&r.y<510;
+  }).map(n=>n.dataset.clue));
+  for(const id of ids){
+   if(seen.has(id))continue;
+   await p.locator('[data-clue="'+id+'"]').click();
+   assert.equal(await p.locator('#inspect').getAttribute('data-reference'),id);
+   await p.locator('[data-close=inspect]').click();seen.add(id);
+  }
+  await p.mouse.move(489,310);await p.mouse.wheel(0,227);
+ }
+ console.log('Reached',seen.size,'items');
+ assert.deepEqual([...seen].sort(),Object.keys(SCENES[0].placements).sort());
+ assert.deepEqual(errors,[]);
+}finally{await browser.close()}

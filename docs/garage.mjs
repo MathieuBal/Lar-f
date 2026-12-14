@@ -237,7 +237,7 @@ function openScene(target){
  const retry=$('retry-scene');
  image.onload=image.onerror=null;
  canvas.inert=true;status.hidden=false;retry.hidden=true;$('load-message').textContent='Chargement du décor…';
- const ready=()=>{if(seq!==sceneLoad)return;canvas.inert=false;status.hidden=true;animateScene(target);};
+ const ready=()=>{if(seq!==sceneLoad)return;canvas.inert=false;status.hidden=true;if($('workshop').hidden)animateScene(target);};
  const failed=()=>{
   if(seq!==sceneLoad)return;
   $('load-message').textContent='Le décor n’a pas chargé.';
@@ -293,7 +293,7 @@ function updateInspector(){
  $('hint').textContent=rec.hints===0?'Un indice':'Un autre indice';
  $('reveal').hidden=closed||rec.hints<ref.hints.length;
  $('next').hidden=!closed;
- $('next').textContent=nextUnfinishedScene()?'Changer de tableau':'Revenir à l’image';
+ $('next').textContent=!workshop.hidden?'Retour au garage':nextUnfinishedScene()?'Changer de tableau':'Revenir à l’image';
  $('hints').replaceChildren();$('hints').hidden=rec.hints<1||closed;
  ref.hints.slice(0,rec.hints).forEach((h,i)=>$('hints').append(el('p','', 'Indice '+(i+1)+' : '+h)));
 }
@@ -306,7 +306,7 @@ function inspect(ref,source){
 }
 function act(action,value){
  const {state:next,outcome}=transition(state,current,action,value);
- if(next!==state){state=next;persist(storage,state);renderGarage();updateInspector();}
+ if(next!==state){state=next;persist(storage,state);renderGarage();updateInspector();if(!workshop.hidden)score3d();}
  if(outcome==='wrong'){dirty=true;setFeedback('Pas tout à fait. Réessaie ou prends un indice.','bad');$('answer').focus();}
  if(outcome==='empty')setFeedback('Entre un titre pour valider.','bad');
  if(outcome==='found'){dirty=false;editing(false);setFeedback('Bien vu, l’objet est identifié !','ok');$('next').focus();}
@@ -331,7 +331,7 @@ function showLedger(){
 $('guess').onsubmit=e=>{e.preventDefault();act('guess',$('answer').value);};
 $('hint').onclick=()=>act('hint');$('reveal').onclick=()=>act('reveal');
 $('next').onclick=()=>{
- const next=nextUnfinishedScene();$('inspect').close();
+ const next=nextUnfinishedScene();$('inspect').close();if(!workshop.hidden)return;
  if(next){openScene(next);const tab=$('scene-tab-'+next.id);(tab.getClientRects().length?tab:viewport).focus({preventScroll:true});}
 };
 $('open-ledger').onclick=showLedger;$('finish').onclick=showLedger;
@@ -356,3 +356,46 @@ makeSwitcher();
 openScene(scene);
 for(const id of ['nav-explore','nav-scenes','nav-ledger','open-ledger'])$(id).disabled=false;
 queueViewport();
+
+// Share the original answer dialog, clues and progress with the flat board.
+const workshop=$('workshop'),help3d=$('help3d');
+let visit,previous,loadVisit;
+$('open-3d').onclick=()=>location.hash='garage-3d';
+function leave(){
+ history.replaceState(null,'',location.pathname+location.search);
+ route();
+}
+$('leave').onclick=leave;
+window.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&!workshop.hidden&&!document.querySelector('dialog[open]'))leave();
+});
+function score3d(){
+ $('found3d').textContent=getScore(state,refsFor(SCENES[0])).found+' / 17';
+ visit?.refresh();
+}
+async function route(){
+ const active=location.hash==='#garage-3d';
+ if(active===!workshop.hidden)return;
+ workshop.hidden=!active;
+ $('garage').inert=active;document.querySelector('.app-dock').inert=active;
+ if(!active){
+  visit?.stop();openScene(previous);$('open-3d').focus({preventScroll:true});return;
+ }
+ previous=scene;
+ if(scene!==SCENES[0])openScene(SCENES[0]);
+ animateScene(null);
+ score3d();$('leave').focus();
+ try{
+  loadVisit??=import('./workshop.mjs').then(m=>m.createWorkshop({
+   refs:refsFor(SCENES[0]),status:id=>getRecord(state,id).status,
+   inspectItem:ref=>inspect(ref,$('look'))
+  }));
+  visit=await loadVisit;
+  if(!workshop.hidden)visit.start();
+ }catch(error){
+  console.error(error);loadVisit=null;
+  help3d.hidden=false;help3d.textContent='Impossible d’ouvrir la scène. Vérifie la connexion et WebGL 2 ou reviens au tableau avec la flèche.';
+ }
+}
+window.addEventListener('hashchange',route);
+route();

@@ -1,0 +1,210 @@
+import * as T from './vendor/three.mjs';
+import {garageParts,pieces,drawPiece} from './objects.mjs';
+import {SCENES} from './scene-layout.mjs';
+
+const {sin,cos,PI}=Math,turn=2*PI;
+// Longitude and elevation measured on the 2:1 light probe. Distance is
+// horizontal range in metres, origin at the visitor's eye.
+const unit=turn/1774;
+function mount(parent,node,u,v,d){
+ const a=(u-887)*unit;
+ node.rotation.y=-a;
+ node.position.set(d*sin(a),d*Math.tan((443.5-v)*unit),-d*cos(a));
+ parent.add(node);return node;
+}
+function canvas(w,h){
+ const el=document.createElement('canvas');el.width=w;el.height=h;return el;
+}
+function map(el){
+ const texture=new T.CanvasTexture(el);texture.colorSpace=T.SRGBColorSpace;return texture;
+}
+function grad(){
+ const el=canvas(128,128),c=el.getContext('2d'),g=c.createRadialGradient(64,64,0,64,64,64);
+ for(const [p,a] of [[0,1],[.18,.74],[.44,.35],[.75,.075],[1,0]])g.addColorStop(p,'rgba(255,255,255,'+a+')');
+ c.fillStyle=g;c.fillRect(0,0,128,128);return map(el);
+}
+function surface(parent,w,h,texture,color=0xffffff,opacity=1,shine=false){
+ const mesh=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({
+  map:texture,color,transparent:true,depthWrite:false,opacity,
+  blending:shine?T.AdditiveBlending:T.NormalBlending
+ }));
+ parent.add(mesh);return mesh;
+}
+function part(parent,geometry,mat,x,y,z){
+ const m=new T.Mesh(geometry,mat);parent.add(m);m.position.set(x,y,z);return m;
+}
+function metal(color,roughness=.42){
+ return new T.MeshStandardMaterial({color,roughness,metalness:.63});
+}
+// Belt-driven workshop fan, stationary grille and rotating blades.
+function ventilator(world,soft){
+ const stand=mount(world,new T.Group(),1767,560,3.8);
+ const steel=metal(0xa29179,.24),paint=metal(0x253436,.21),brass=metal(0x985e32,.26);
+ const rod=(r,h)=>new T.CylinderGeometry(r,r,h,24);
+ part(stand,rod(.43,.11),paint,0,.06,0);
+ part(stand,rod(.3,.045),brass,0,.13,0);
+ part(stand,rod(.044,1.3),steel,0,.79,0);
+ part(stand,rod(.065,.65),paint,0,.5,0);
+ const head=new T.Group();stand.add(head);head.position.y=1.36;
+ part(head,rod(.19,.46),paint,0,0,-.17).rotation.x=PI/2;
+ const blades=new T.Group();head.add(blades);
+ const outline=new T.Shape();
+ outline.moveTo(0,.06);outline.bezierCurveTo(-.18,.21,-.19,.55,.13,.47);
+ outline.bezierCurveTo(.36,.39,.2,.24,0,.06);
+ const blade=new T.ExtrudeGeometry(outline,{depth:.012,bevelThickness:.004,bevelSize:.004,bevelSegments:2});
+ for(let i=0;i<4;i++)part(blades,blade,brass,0,0,0).rotation.set(0,.2,i*PI/2,'ZYX');
+ for(const r of [.13,.25,.39,.51,.525]){
+  part(head,new T.TorusGeometry(r,.008,6,56),steel,0,0,.205-.42*r*r);
+ }
+ const spoke=new T.CylinderGeometry(.006,.006,.56,6);
+ for(let i=0;i<14;i++){
+  const a=i*turn/14;
+  part(head,spoke,steel,.26*sin(a),.26*cos(a),.15).rotation.set(-.22,0,-a,'ZXY');
+ }
+ part(head,rod(.115,.19),paint,0,0,.14).rotation.x=PI/2;
+ part(head,rod(.066,.02),brass,0,0,.24).rotation.x=PI/2;
+ const shade=surface(stand,2.1,1.6,soft,0x000000,1);
+ shade.rotation.x=-PI/2;shade.position.y=-.011;
+ part(stand,rod(.45,.025),steel,0,.027,0);
+ for(const y of [.23,.27,.68,.72,.76,1.08])part(stand,rod(.073,.021),brass,0,y,0);
+ const core=part(head,new T.SphereGeometry(.09,24,16),brass,0,0,.24);
+ core.scale.z=.35;
+ const bounce=new T.PointLight(0xffc880,4,4);
+ bounce.position.set(-.7,1.9,1.1);stand.add(bounce);
+ return t=>{blades.rotation.z=-t*6.8;head.rotation.y=.62*sin(.73*t);};
+}
+// A work light suspended from a beam. Cable, socket, filament, wire guard
+// and light source share one pivot. Period follows the suspension length.
+function hangingLight(world,soft){
+ const pivot=mount(world,new T.Group(),639,203,2.7),length=2.32;
+ const cage=new T.Group();pivot.add(cage);cage.position.y=-length;
+ const dark=metal(0x302b25),copper=metal(0x946035,.24);
+ part(pivot,new T.CylinderGeometry(.009,.009,length,10),dark,0,-length/2,0);
+ part(cage,new T.CylinderGeometry(.055,.078,.18,18),dark,0,.01,0);
+ part(cage,new T.CylinderGeometry(.072,.11,.08,18),copper,0,-.078,0);
+ part(cage,new T.SphereGeometry(.076,24,16),new T.MeshBasicMaterial({color:0xfff3c4}),0,-.207,0).scale.y=1.38;
+ for(const y of [-.118,-.27,-.364]){
+  part(cage,new T.TorusGeometry(.117,.006,6,24),copper,0,y,0).rotation.x=PI/2;
+ }
+ for(let i=0;i<8;i++){
+  const a=i*PI/4;
+  part(cage,new T.CylinderGeometry(.004,.004,.25,6),dark,.117*sin(a),-.24,.117*cos(a));
+ }
+ const bloom=surface(cage,.93,.93,soft,0xff902e,.66,true);bloom.position.set(0,-.21,.13);
+ const lamp=new T.PointLight(0xffa459,.6,1.3);lamp.position.y=-.21;cage.add(lamp);
+ const pool=mount(world,surface(world,2.35,.49,soft,0xff994c,.29,true),635,572,3.8);
+ return t=>{
+  pivot.rotation.z=.079*sin(t*Math.sqrt(9.81/length))+.012*sin(t*3);
+  pool.position.x=-2.96+.2*sin(t*2.06);
+  bloom.material.opacity=.61+.04*sin(t*5.7);
+ };
+}
+function shower(world){
+ // Keep each rivulet in the transparent area of a single pane. The window
+ // occupies only a fraction of the environment so update a small UV patch.
+ const pane=canvas(540,230),c=pane.getContext('2d'),tex=map(pane);
+ const geo=new T.SphereGeometry(12,56,24,turn*125/1774,540*unit,230*unit,230*unit);
+ geo.scale(-1,1,1);geo.rotateY(-PI/2);
+ world.add(new T.Mesh(geo,new T.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false})));
+ const drops=[];
+ for(const [columns,rows] of [
+  [[322,352,384,414,443,469,492],[257,285,323,363,402,437]],
+  [[149,164,183,204,222,240],[302,322,345,361]],
+  [[523,538,556,575,591,607,618],[300,342,373,405]]
+ ]){
+  for(let i=1;i<columns.length;i++)for(let j=1;j<rows.length;j++){
+   const x=columns[i-1]+3,y=rows[j-1]+5;
+   if(y>364&&x<440)continue;
+   for(let n=0;n<4;n++)drops.push([x-125+Math.random()*(columns[i]-x-3),y-230,rows[j]-y-4,Math.random(),2+Math.random()*8]);
+  }
+ }
+ let last=-1;
+ return t=>{
+  if(t-last<.07)return;last=t;c.clearRect(0,0,540,230);
+  for(const [x,y,h,r,speed] of drops){
+   const f=(t/speed+r)%1,slip=Math.max(0,(f-.35)/.65),v=y+h*slip**2;
+   c.fillStyle='rgba(190,230,255,'+(.78*sin(f*PI))+')';
+   c.fillRect(x,v,.85,1.6);c.fillStyle='#b9defc45';c.fillRect(x,Math.max(y,v-7),.6,Math.min(v-y,7));
+  }
+  tex.needsUpdate=true;
+ };
+}
+export async function makeWorld(){
+ const world=new T.Scene(),soft=grad(),jobs=[],targets=[];
+ const [parts,texture]=await Promise.all([garageParts(),new T.TextureLoader().loadAsync(new URL('./art/workshop.webp',import.meta.url).href)]);
+ if(!parts)throw Error('Missing garage assets');
+ texture.colorSpace=T.SRGBColorSpace;
+ const globe=new T.SphereGeometry(16,144,72);globe.scale(-1,1,1);globe.rotateY(-PI/2);
+ world.add(new T.Mesh(globe,new T.MeshBasicMaterial({map:texture})));
+ const env=texture.clone();env.mapping=T.EquirectangularReflectionMapping;world.environment=env;world.environmentIntensity=.58;
+ world.add(new T.HemisphereLight(0xffebcc,0x815e48,.5));
+ const key=new T.DirectionalLight(0xffcc88,3.8);key.position.set(1,3,-2);world.add(key);
+ const rim=new T.DirectionalLight(0x85cbfc,2);rim.position.set(-5,1,0);world.add(rim);
+ jobs.push(ventilator(world,soft),hangingLight(world,soft),shower(world));
+ // [probe x, bottom y, horizontal width in probe pixels, range].
+ const placement={
+  delorean:[885,557,310,3.6],bb8:[674,555,47,3.85],ball:[1080,580,35,3.1],
+  lights:[1692,344,103,5.1],police:[92,519,68,5.4],tri:[1594,435,49,5],
+  portal:[263,586,108,3.65],mask:[461,462,64,4.35],pipboy:[557,460,39,4.55],
+  scooby:[198,368,59,5.1],pick:[1144,423,49,5.25],minion:[1188,559,39,3.9],
+  walle:[1459,458,58,4.2],donut:[1311,455,42,4.22],ring:[1363,457,29,4.2],
+  amber:[1512,453,36,4.3],pills:[1406,454,44,4.3]
+ };
+ for(const item of pieces(SCENES[0])){
+  const {id,x,y,w,h}=item,[u,v,span,d]=placement[id];
+  const art=canvas(Math.ceil(w*1.65),Math.ceil(h*1.65)),ctx=art.getContext('2d');
+  ctx.scale(art.width/w,art.height/h);ctx.translate(-x,-y);
+  drawPiece(ctx,parts.room.image,item);
+  const W=2*d*Math.tan(span*unit/2),H=W*h/w;
+  const anchor=mount(world,new T.Group(),u,v,d);
+  const node=surface(anchor,W,H,map(art));node.position.y=H/2;
+  node.material.alphaTest=.09;node.material.depthWrite=true;node.renderOrder=1;
+  node.userData={id,alpha:ctx.getImageData(0,0,art.width,art.height),u,v};targets.push(node);
+  const wall=['lights','tri','pick'].includes(id);
+  if(item.sprite)node.material.color.setHex(0xe4cdb9);
+  const shadow=surface(anchor,W*1.5,wall?H*1.5:W*(id==='delorean'?.22:.35),soft,0x050200,.98);
+  shadow.position.set(0,wall?H*.44:.005,-.015);
+  if(id==='delorean'){
+   shadow.scale.set(1.09,1.35,1);
+   shadow.rotation.z=.067;shadow.position.y=.125;
+   // Seat each tyre individually on the sloping line of the axles.
+   for(const [a,b] of [[-.335,.033],[-.12,.004],[.353,.04]]){
+    const rubber=surface(anchor,W*.365,W*.062,soft,0x020100,1);
+    rubber.position.set(a*W,b*W-.008,-.006);
+   }
+   for(const [a,b] of [[-.475,.139],[-.351,.122]]){
+    const flash=surface(anchor,W*.17,W*.095,soft,0xff9637,.4,true);
+    flash.position.set(W*a,W*b,.018);flash.renderOrder=2;
+    const pool=surface(anchor,W*.31,W*.16,soft,0xfa7a22,.32,true);
+    pool.position.set(W*a,-.09,.035);pool.renderOrder=2;
+    jobs.push(t=>{const pulse=Math.max(0,Math.sin(t*4.4))**3;
+     flash.material.opacity=.13+.63*pulse;pool.material.opacity=.04+pulse*.22;});
+   }
+   const under=surface(anchor,W*1.19,W*.125,soft,0x040100,1);under.position.set(-.04,.105,-.01);under.rotation.z=.068;
+  }
+  if(!wall&&id!=='delorean'){
+   const contact=surface(anchor,W*1.25,W*.16,soft,0x060300,.98);
+   contact.position.set(0,.01,-.005);
+  }
+  if(id==='portal'||id==='lights'){
+   const lights=id==='portal'?[[982,494,0x008cff],[1124,494,0xff650b]]:
+    [[122,77,0xff2a00],[159,89,0x3affad],[205,95,0xffc72b],[235,96,0x4abaff],[275,90,0xff3040],[310,80,0xffb634],[152,126,0xff6800],[203,132,0x00ffca],[247,131,0xff2233],[178,165,0xffb634],[236,162,0x39baff],[291,162,0xff2c0f]];
+   lights.forEach(([a,b,col],i)=>{
+    const portal=id==='portal',light=surface(anchor,W*(portal?.48:.23),H*(portal?1.35:.38),soft,col,1,true);
+    light.position.set(((a-x)/w-.5)*W,(1-(b-y)/h)*H,.018);light.renderOrder=2;
+    jobs.push(t=>{light.material.opacity=portal?.38+.17*sin(4*t+i):.08+.91*Math.max(0,cos(i*.95-t*3))**4;});
+   });
+  }
+ }
+ // Warm practical bulbs.
+ for(const [u,v] of [[891,260],[272,298],[65,272],[1715,272],[420,396]]){
+  const light=mount(world,surface(world,2.4,2.4,soft,0xff9a41,.28,true),u,v,7);
+  jobs.push(t=>{light.material.opacity=.24+.035*sin(8*t+u)+.019*sin(t*16);});
+ }
+ const points=new Float32Array(400*3);
+ for(let i=0;i<points.length;i++)points[i]=(Math.random()-.5)*9;
+ const dust=new T.BufferGeometry();dust.setAttribute('position',new T.BufferAttribute(points,3));
+ const motes=new T.Points(dust,new T.PointsMaterial({color:0xffe0b0,map:soft,size:.026,transparent:true,opacity:.46,depthWrite:false}));
+ world.add(motes);jobs.push(t=>{motes.rotation.y=t*.024;motes.position.y=.23*sin(t*.4)});
+ return {world,targets,animate(t){for(const job of jobs)job(t)}};
+}

@@ -151,3 +151,8 @@
 #show-targets[aria-pressed=true]{background:#68472a;border-color:#ffc88e;color:#ffe4ae}
 #retry-scene{min-height:44px;background:#34413b;border:1px solid #68735f;border-radius:5px}
 @media(max-width:380px){.scene-toolbar{flex-wrap:wrap}.zoom-tools{margin-left:auto}}
+
+.atmosphere{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;user-select:none}
+.scene-note{display:flex;align-items:center;justify-content:space-between;background:#18262d;padding-right:6px}
+.scene-note .scene-help{flex:1}
+#motion{flex:none;min-width:42px;height:40px;color:#ffdf9a;background:transparent;border:0;cursor:pointer}

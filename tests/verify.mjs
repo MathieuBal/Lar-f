@@ -51,3 +51,10 @@ persist(api,solved);assert.deepEqual(loadState(api),solved);
 assert.deepEqual(getScore(solved),{found:REFERENCES.length,revealed:0,total:REFERENCES.length});
 for(const scene of SCENES){const refs=REFERENCES.filter(x=>Object.hasOwn(scene.placements,x.id));assert.equal(getScore(solved,refs).found,refs.length);}
 console.log(SCENES.map(s=>s.title+' : '+Object.keys(s.placements).length).join(' · ')+' · cibles, solutions et sauvegarde OK');
+const {cues}=await import('../docs/atmosphere.mjs');
+assert.deepEqual(Object.keys(cues).sort(),SCENES.map(s=>s.id).sort());
+for(const scene of Object.values(cues)){
+ for(const effect of ['rain','snow','scan','stars','bubbles']){
+  for(const area of scene[effect]||[])assert.ok(Array.isArray(area)&&area.length===4&&area.every(Number.isFinite));
+ }
+}

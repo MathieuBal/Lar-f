@@ -1,3 +1,4 @@
+import {atmosphere} from './atmosphere.mjs?v=1';
 
 import {SCENES,SIZE,focusRect} from './scene-layout.mjs?v=dossiers-policiers-3';
 import {REFERENCES} from './references.mjs?v=dossiers-policiers-3';
@@ -101,6 +102,7 @@ function renderScore(){
 }
 let zoom=0;
 const levels=[1,1.55,2.25,3.2], viewport=$('scene-window'), canvas=$('racks');
+const animateScene=atmosphere(canvas,$('motion'),storage);
 function setZoom(next){
  const box=viewport.getBoundingClientRect(),photo=canvas.getBoundingClientRect();
  const limit=n=>Math.max(0,Math.min(1,n));
@@ -222,6 +224,7 @@ function showPicker(){
 let sceneLoad=0;
 function openScene(target){
  const seq=++sceneLoad;
+ animateScene(null);
  scene=target;
  try{storage?.setItem('labz:garage:scene',scene.id)}catch{}
  const image=$('scene-image');
@@ -229,7 +232,7 @@ function openScene(target){
  const retry=$('retry-scene');
  image.onload=image.onerror=null;
  canvas.inert=true;status.hidden=false;retry.hidden=true;$('load-message').textContent='Chargement du décor…';
- const ready=()=>{if(seq!==sceneLoad)return;canvas.inert=false;status.hidden=true;};
+ const ready=()=>{if(seq!==sceneLoad)return;canvas.inert=false;status.hidden=true;animateScene(target.id);};
  const failed=()=>{
   if(seq!==sceneLoad)return;
   $('load-message').textContent='Le décor n’a pas chargé.';

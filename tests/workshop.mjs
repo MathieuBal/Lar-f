@@ -25,6 +25,7 @@ try{
  await touch('touchStart',320,320);await touch('touchMove',190,310);await touch('touchMove',50,320);await touch('touchEnd');
  await page.waitForFunction(()=>document.querySelector('[data-clue=delorean]').hidden);
  assert.ok(!await page.locator('#inspect').isVisible());
+ await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))));
  await page.locator('#home3d').tap();await car.waitFor();
  await page.locator('#pins3d').tap();
  await page.touchscreen.tap(start.x+22,start.y+33);
@@ -32,9 +33,20 @@ try{
  await page.locator('#answer').fill('Retour vers le futur');await page.locator('#answer').press('Enter');
  await page.locator('#next').tap();
  assert.equal(await page.locator('#found3d').textContent(),'1 / 17');
+ // Look left toward the lit bench. No marker is enabled or used for the tap.
+ await touch('touchStart',40,380);await touch('touchMove',190,380);await touch('touchMove',340,380);await touch('touchEnd');
+ await touch('touchStart',50,380);await touch('touchMove',145,380);await touch('touchMove',200,380);await touch('touchEnd');
+ await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))));
+ if(process.env.SHOTS)await page.screenshot({path:process.env.SHOTS+'/vrbench.png'});
+ await page.touchscreen.tap(200,383);
+ await page.locator('#inspect[open]').waitFor();
+ assert.equal(await page.locator('#inspect').getAttribute('data-reference'),'mask');
+ await page.locator('#answer').fill('Breaking Bad');await page.locator('#answer').press('Enter');
+ await page.locator('#next').tap();
+ assert.equal(await page.locator('#found3d').textContent(),'2 / 17');
  await page.locator('#leave').tap();
- assert.equal(await page.locator('#score').textContent(),'01');
- console.log('Mobile drag, pause, ray pick, score and exit OK');
+ assert.equal(await page.locator('#score').textContent(),'02');
+ console.log('Breaking Bad, mobile drag, pause, ray pick, score and exit OK');
  await page.close();
  const p=await browser.newPage({viewport:{width:960,height:590},reducedMotion:'reduce'});
  p.on('pageerror',e=>errors.push(e.message));

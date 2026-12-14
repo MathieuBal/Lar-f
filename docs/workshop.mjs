@@ -1,5 +1,5 @@
 import * as T from './vendor/three.mjs';
-import {makeWorld} from './workshop-world.mjs?v=plans4';
+import {makeWorld} from './workshop-world.mjs?v=props5';
 
 export async function createWorkshop({refs,status,inspectItem}){
  const $=id=>document.getElementById(id);
@@ -18,7 +18,8 @@ export async function createWorkshop({refs,status,inspectItem}){
   const id=target.userData.id,ref=refs.find(r=>r.id===id);
   const pin=document.createElement('button');pin.dataset.clue=id;pin.hidden=true;
   const dot=document.createElement('span');pin.append(dot);pins.append(pin);
-  pin.setAttribute('aria-label','Examiner '+ref.label);
+  const labels={mask:'Chapeau noir, respirateur et cristaux bleus',minion:'Lunettes de protection et salopette',bb8:'Sphère mécanique orange',walle:'Botte avec une jeune pousse et extincteur'};
+  pin.setAttribute('aria-label','Examiner '+(labels[id]||ref.label));
   pin.onclick=()=>inspectItem(ref);
   return {pin,target,ref,dot};
  });
@@ -118,7 +119,13 @@ export async function createWorkshop({refs,status,inspectItem}){
   else aim(yaw+(e.deltaX||(e.shiftKey?0:e.deltaY))*scale*.0028/zoom,
    pitch-(e.deltaX||e.shiftKey?e.deltaY:0)*scale*.0028/zoom,zoom);
  },{passive:false});
- $('home3d').onclick=()=>aim(0,-.12,defaultZoom());
+ // Chromium sometimes suppresses click immediately after a swipe.
+ // Recentring is idempotent and can also respond directly to touch release.
+ const home=$('home3d');
+ home.onclick=()=>aim(0,-.12,defaultZoom());
+ home.onpointerup=e=>{
+  if(e.pointerType==='touch'&&document.elementFromPoint(e.clientX,e.clientY)===home)home.onclick();
+ };
  $('near').onclick=()=>aim(yaw,pitch,zoom*1.35);
  $('far').onclick=()=>aim(yaw,pitch,zoom/1.35);
  toggle.onclick=()=>{show=!show;toggle.setAttribute('aria-pressed',String(show));help.hidden=true;schedule()};

@@ -1,17 +1,26 @@
 import * as T from './vendor/three.mjs';
-import {drawPiece} from './objects.mjs';
+
 
 // Tight individual UV rectangles. Some props extend across the nominal thirds.
 const frames={
  police:[64,0,281,421],scooby:[412,46,418,336],pipboy:[858,48,386,366],
- mask:[4,423,401,414],amber:[426,442,367,369],donut:[813,455,441,347],
+ amber:[426,442,367,369],donut:[813,455,441,347],
  ring:[23,838,350,413],pills:[380,895,455,326],tri:[848,818,384,433]
 };
+const clues={
+ mask:[7,72,600,501],minion:[639,29,603,527],
+ walle:[17,652,561,570],bb8:[647,668,582,547]
+};
+const devices={
+ lights:[17,118,603,404],portal:[650,29,580,555],
+ pick:[38,654,563,576],ball:[709,701,457,475]
+};
 export async function loadProps(){
- const sheet=new Image();
- sheet.src=new URL('./art/workshop-props.webp',import.meta.url).href;
- await sheet.decode();
- return sheet;
+ return Promise.all(['props','clues','devices','coupe'].map(async name=>{
+  const sheet=new Image();
+  sheet.src=new URL('./art/workshop-'+name+'.webp',import.meta.url).href;
+  await sheet.decode();return sheet;
+ }));
 }
 const canvas=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h});
 
@@ -25,31 +34,22 @@ function badge(ctx){
  ctx.restore();
 }
 
-export function paintProp(item,sheet,room){
- const {id,x,y,w,h}=item,frame=frames[id];
- if(frame){
-  const [u,v,width,height]=frame;
-  const art=canvas(width,height),ctx=art.getContext('2d');
-  if(id==='donut')badge(ctx);
-  ctx.drawImage(sheet,u,v,width,height,0,0,width,height);
-  return art;
- }
- const art=canvas(Math.ceil(w*1.65),Math.ceil(h*1.65)),ctx=art.getContext('2d');
- ctx.scale(art.width/w,art.height/h);ctx.translate(-x,-y);
- drawPiece(ctx,room,item);
- if(item.sprite){
-  const pixels=ctx.getImageData(0,0,art.width,art.height);
-  let bottom=art.height-1;
-  while(bottom>0){
-   let count=0;
-   for(let i=0;i<art.width;i++)if(pixels.data[4*(bottom*art.width+i)+3]>90)count++;
-   if(count>art.width*.05)break;
-   bottom--;
-  }
-  const fitted=canvas(art.width,bottom+1);
-  fitted.getContext('2d').drawImage(art,0,0);
-  return fitted;
- }
+// Object silhouette masks in the equipment atlas, including the openings
+// between the coils and the transparent centres of the two standing gates.
+const outlines={
+ pick:'M169 658H391V700H440V741H505V797H554V841H595V1044H558V1086H491V1036H448V917H410V855H373V919H329V961H285V1003H243V1047H198V1093H157V1143H114V1186H86V1224H43V1145H87V1098H131V1051H174V1006H217V962H258V919H300V883H346V803H299V797H170V761H121V704H169Z',
+ portal:'M664 571V506L729 482L726 338L717 311Q716 38 800 34Q853 20 863 189L871 194V238L863 243Q867 348 828 430L866 431L870 407H884L888 362L900 355H990L1000 366L1002 408H1014L1017 432L1056 430Q1015 358 1022 236L1015 233V190L1022 185Q1030 35 1083 34Q1149 29 1161 192L1160 323L1154 341L1152 448L1215 501V570H1202V578H1167V571H717V578H680V571Z M793 84Q832 186 795 395Q756 296 793 84Z M1082 83Q1124 281 1087 396Q1049 242 1082 83Z'
+};
+export function paintProp(id,sheets){
+ const [main,bench,equipment,car]=sheets;
+ const sheet=frames[id]?main:clues[id]?bench:devices[id]?equipment:car;
+ const [x,y,w,h]=frames[id]||clues[id]||devices[id]||[0,0,car.width,car.height];
+ const art=canvas(w,h),ctx=art.getContext('2d');
+ if(id==='donut')badge(ctx);
+ ctx.translate(-x,-y);
+ if(outlines[id])ctx.clip(new Path2D(outlines[id]),'evenodd');
+ if(id==='ball'){ctx.beginPath();ctx.ellipse(938,938,225,235,0,0,2*Math.PI);ctx.clip();}
+ ctx.drawImage(sheet,x,y,w,h,x,y,w,h);
  return art;
 }
 
@@ -72,7 +72,7 @@ export function lightProp(art,id){
  c.globalCompositeOperation='source-atop';
  const g=c.createLinearGradient(0,0,0,h);
  g.addColorStop(0,'#ffb9530a');g.addColorStop(.52,'#2615020c');
- g.addColorStop(1,model?'#120900a1':'#0e07004d');
+ g.addColorStop(1,id==='mask'?'#082a4210':model?'#12090052':'#0e07004d');
  c.fillStyle=g;c.fillRect(0,0,w,h);
  const edge=c.createLinearGradient(0,0,w,h*.15);
  edge.addColorStop(0,cold?'#79caff46':'#e7cda019');
@@ -90,50 +90,6 @@ export function castTexture(art,wall){
  c.drawImage(art,28,16,200,160);
  const map=new T.CanvasTexture(out);map.generateMipmaps=true;
  return map;
-}
-
-export function displayBase(anchor,width,depth){
- const brass=new T.MeshStandardMaterial({color:0xa07138,metalness:.8,roughness:.36});
- const enamel=new T.MeshStandardMaterial({color:0x282522,metalness:.4,roughness:.44});
- for(const [a,b,r,material] of [[0,.09,.57,enamel],[.067,.014,.58,brass],[.09,.025,.52,enamel]]){
-  const part=new T.Mesh(new T.CylinderGeometry(r*width,r*width,b*width,40),material);
-  part.position.y=(a+b/2)*width;part.scale.z=depth;anchor.add(part);
- }
-}
-
-// A spun glass cover. Reflections follow the same workshop environment as
-// the metalwork. Only the rim is bright when viewed at grazing angles.
-export function cloche(anchor,w,h){
- const shape=[[.55,.09],[.55,.13],[.533,.15],[.533,h/w+.06],[.526,h/w+.14],
-  [.49,h/w+.22],[.42,h/w+.3],[.30,h/w+.36],[.14,h/w+.4],[0,h/w+.41]];
- const glass=new T.ShaderMaterial({
-  transparent:true,depthWrite:false,
-  vertexShader:`
-   varying vec3 normalView;
-   varying vec3 viewDir;
-   void main(){
-    vec4 p=modelViewMatrix*vec4(position,1.);
-    normalView=normalMatrix*normal;
-    viewDir=-p.xyz;
-    gl_Position=projectionMatrix*p;
-   }`,
-  fragmentShader:`
-   varying vec3 normalView;
-   varying vec3 viewDir;
-   void main(){
-    vec3 n=normalize(normalView),v=normalize(viewDir);
-    vec3 r=reflect(-v,n)*mat3(viewMatrix);
-    float edge=pow(1.-max(0.,dot(n,v)),3.);
-    float strip=pow(max(0.,dot(normalize(r.xz),normalize(vec2(-.88,-.48)))),80.)*smoothstep(-.6,.6,r.y);
-    float lamp=pow(max(0.,dot(r,normalize(vec3(.4,.8,-.4)))),54.);
-    vec3 c=vec3(.11,.18,.21)*(.009+.63*edge)+vec3(.56,.82,1.)*strip*.18+vec3(1.,.64,.27)*lamp*.57;
-    gl_FragColor=vec4(c,1.);
-    #include <colorspace_fragment>
-   }`,
-  blending:T.AdditiveBlending
- });
- const cover=new T.Mesh(new T.LatheGeometry(shape.map(([x,y])=>new T.Vector2(w*x,w*y)),48),glass);
- cover.renderOrder=3;anchor.add(cover);
 }
 
 export function sphereRelief(node,w){

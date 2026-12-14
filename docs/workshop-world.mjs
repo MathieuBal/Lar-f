@@ -1,7 +1,6 @@
 import * as T from './vendor/three.mjs';
-import {garageParts,pieces} from './objects.mjs';
-import {loadProps,paintProp,lightProp,castTexture,displayBase,detailView,cloche,sphereRelief} from './workshop-props.mjs?v=plans4';
-import {buildSpace,gearAtlas} from './workshop-space.mjs?v=plans4';
+import {loadProps,paintProp,lightProp,castTexture,detailView,sphereRelief} from './workshop-props.mjs?v=props5';
+import {buildSpace,gearAtlas} from './workshop-space.mjs?v=props5';
 import {SCENES} from './scene-layout.mjs';
 
 const {sin,cos,PI}=Math,turn=2*PI;
@@ -135,8 +134,7 @@ function shower(world){
 export async function makeWorld(){
  const world=new T.Scene(),soft=grad(),jobs=[],targets=[];
  const originals=new Map();
- const [parts,sheet,gear,texture]=await Promise.all([garageParts(),loadProps(),gearAtlas(),new T.TextureLoader().loadAsync(new URL('./art/workshop.webp',import.meta.url).href)]);
- if(!parts)throw Error('Missing garage assets');
+ const [sheet,gear,texture]=await Promise.all([loadProps(),gearAtlas(),new T.TextureLoader().loadAsync(new URL('./art/workshop.webp',import.meta.url).href)]);
  texture.colorSpace=T.SRGBColorSpace;
  const blockers=buildSpace(world,texture,gear,soft);
  const env=texture.clone();env.mapping=T.EquirectangularReflectionMapping;world.environment=env;world.environmentIntensity=.58;
@@ -146,31 +144,26 @@ export async function makeWorld(){
  jobs.push(ventilator(world,soft),hangingLight(world,soft),shower(world));
  // [probe x, bottom y, horizontal width in probe pixels, range].
  const placement={
-  delorean:[886,555,298,3.6],bb8:[609,457,26,4.34],ball:[1026,564,25,3.18],
-  lights:[1529,299,89,5.65],police:[95,498,54,7.65],tri:[1588,459,35,5],
-  portal:[267,578,83,3.05],mask:[426,467,40,4.42],pipboy:[550,461,33,4.55],
-  scooby:[194,366,45,4.54],pick:[1367,420,26,5.25],minion:[526,418,23,4.58],
-  walle:[1204,424,32,4.57],donut:[1281,457,32,4.33],ring:[1471,453,21,4.51],
+  delorean:[886,555,293,3.6],bb8:[604,457,34,4.34],ball:[1026,564,25,3.18],
+  lights:[1550,318,80,5.65],police:[95,498,54,7.65],tri:[1588,459,35,5],
+  portal:[267,578,83,3.05],mask:[455,470,72,4.12],pipboy:[550,461,33,4.55],
+  scooby:[194,366,45,4.54],pick:[1364,423,33,5.25],minion:[526,419,37,4.58],
+  walle:[1201,428,42,4.57],donut:[1281,457,32,4.33],ring:[1471,453,21,4.51],
   amber:[1504,405,26,4.72],pills:[1388,456,36,4.45]
  };
- for(const item of pieces(SCENES[0])){
-  const {id,x,y,w,h}=item,[u,v,span,d]=placement[id];
-  const source=paintProp(item,sheet,parts.room.image);
+ for(const id of Object.keys(SCENES[0].placements)){
+  const [u,v,span,d]=placement[id];
+  const source=paintProp(id,sheet);
   originals.set(id,source);
   const art=lightProp(source,id),ctx=art.getContext('2d');
   const W=2*d*Math.tan(span*unit/2),H=W*art.height/art.width;
   const anchor=mount(world,new T.Group(),u,v,d);
-  const miniature=['bb8','minion','walle'].includes(id);
   const node=surface(anchor,W,H,map(art));node.position.y=H/2;
-  if(miniature){
-   displayBase(anchor,W,1);node.position.y+=W*.089;cloche(anchor,W,H);
-  }
   node.material.alphaTest=.09;node.material.depthWrite=true;node.renderOrder=1;
   if(id==='ball')sphereRelief(node,W);
   node.userData={id,alpha:ctx.getImageData(0,0,art.width,art.height),u,v};targets.push(node);
   if(id==='police')node.material.color.setHex(0xbab6b1);
   const wall=['lights','tri','pick'].includes(id);
-  if(miniature)node.material.color.setHex(0xf8e2c7);
   const cast=surface(anchor,W*1.32,wall?H*1.2:W*.56,castTexture(art,wall),0x0c0602,wall?.72:.58);
   cast.position.set(W*(wall?.04:-.08),wall?H*.44:W*.08,-.035);
   if(id==='delorean'){
@@ -190,11 +183,11 @@ export async function makeWorld(){
    shadow.scale.set(1.09,1.35,1);
    shadow.rotation.z=.067;shadow.position.y=.125;
    // Seat each tyre individually on the sloping line of the axles.
-   for(const [a,b] of [[-.335,.033],[-.12,.004],[.353,.04]]){
+   for(const [a,b] of [[-.32,.037],[-.076,.003],[.374,.055]]){
     const rubber=surface(anchor,W*.365,W*.062,soft,0x020100,1);
     rubber.position.set(a*W,b*W-.008,-.006);
    }
-   for(const [a,b] of [[-.475,.139],[-.351,.122]]){
+   for(const [a,b] of [[-.46,.118],[-.303,.091]]){
     const flash=surface(anchor,W*.17,W*.095,soft,0xff9637,.4,true);
     flash.position.set(W*a,W*b,.018);flash.renderOrder=2;
     const pool=surface(anchor,W*.31,W*.16,soft,0xfa7a22,.32,true);
@@ -216,11 +209,14 @@ export async function makeWorld(){
    jobs.push(t=>{lamp.material.opacity=terminal?.16+.1*sin(t*4.3):.18+.08*sin(t*2.7)});
   }
   if(id==='portal'||id==='lights'){
-   const lights=id==='portal'?[[982,494,0x008cff],[1124,494,0xff650b]]:
-    [[122,77,0xff2a00],[159,89,0x3affad],[205,95,0xffc72b],[235,96,0x4abaff],[275,90,0xff3040],[310,80,0xffb634],[152,126,0xff6800],[203,132,0x00ffca],[247,131,0xff2233],[178,165,0xffb634],[236,162,0x39baff],[291,162,0xff2c0f]];
+   // Coordinates in the new device cutouts, relative to their top left.
+   const lights=id==='portal'?[[183,210,0x008cff],[397,210,0xff650b]]:
+    [[82,77,0xff2a00],[163,82,0x42caff],[244,89,0xffb51b],[307,95,0xff4630],[383,90,0x43faff],[455,81,0x00fff2],[526,75,0xffaf12],
+     [76,173,0x66e4ff],[158,182,0xff3021],[242,185,0x32d4ff],[311,179,0xffc15b],[378,178,0xaaff66],[447,173,0xff2222],[521,175,0xffee62],
+     [70,274,0xffbf22],[165,280,0x64ff30],[251,282,0xff2727],[351,280,0xffac20],[407,270,0x6fff93],[464,274,0xffbb33],[537,274,0xff3261]];
    lights.forEach(([a,b,col],i)=>{
-    const portal=id==='portal',light=surface(anchor,W*(portal?.48:.23),H*(portal?1.35:.38),soft,col,1,true);
-    light.position.set(((a-x)/w-.5)*W,(1-(b-y)/h)*H,.018);light.renderOrder=2;
+    const portal=id==='portal',light=surface(anchor,W*(portal?.42:.15),H*(portal?1.04:.22),soft,col,1,true);
+    light.position.set((a/art.width-.5)*W,(1-b/art.height)*H,.018);light.renderOrder=2;
     if(portal){
      const glow=surface(anchor,W*.76,W*.18,soft,col,.46,true);
      glow.position.set(light.position.x,-.012,.025);

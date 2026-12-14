@@ -1,5 +1,5 @@
 import * as T from './vendor/three.mjs';
-import {makeWorld} from './workshop-world.mjs?v=plans3';
+import {makeWorld} from './workshop-world.mjs?v=plans4';
 
 export async function createWorkshop({refs,status,inspectItem}){
  const $=id=>document.getElementById(id);

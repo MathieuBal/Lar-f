@@ -1,7 +1,7 @@
 import * as T from './vendor/three.mjs';
 import {garageParts,pieces} from './objects.mjs';
-import {loadProps,paintProp,lightProp,castTexture,displayBase,detailView,cloche,sphereRelief} from './workshop-props.mjs?v=plans3';
-import {buildSpace,gearAtlas} from './workshop-space.mjs';
+import {loadProps,paintProp,lightProp,castTexture,displayBase,detailView,cloche,sphereRelief} from './workshop-props.mjs?v=plans4';
+import {buildSpace,gearAtlas} from './workshop-space.mjs?v=plans4';
 import {SCENES} from './scene-layout.mjs';
 
 const {sin,cos,PI}=Math,turn=2*PI;
@@ -147,11 +147,11 @@ export async function makeWorld(){
  // [probe x, bottom y, horizontal width in probe pixels, range].
  const placement={
   delorean:[886,555,298,3.6],bb8:[609,457,26,4.34],ball:[1026,564,25,3.18],
-  lights:[1529,299,89,5.65],police:[104,500,60,7.4],tri:[1588,459,35,5],
-  portal:[261,578,84,3.05],mask:[432,467,45,4.42],pipboy:[550,461,33,4.55],
-  scooby:[194,372,45,5.1],pick:[1386,429,27,5.25],minion:[526,418,23,4.58],
-  walle:[1204,424,32,4.57],donut:[1281,457,32,4.33],ring:[1476,453,21,4.51],
-  amber:[1504,407,26,4.72],pills:[1396,455,37,4.45]
+  lights:[1529,299,89,5.65],police:[95,498,54,7.65],tri:[1588,459,35,5],
+  portal:[267,578,83,3.05],mask:[426,467,40,4.42],pipboy:[550,461,33,4.55],
+  scooby:[194,366,45,4.54],pick:[1367,420,26,5.25],minion:[526,418,23,4.58],
+  walle:[1204,424,32,4.57],donut:[1281,457,32,4.33],ring:[1471,453,21,4.51],
+  amber:[1504,405,26,4.72],pills:[1388,456,36,4.45]
  };
  for(const item of pieces(SCENES[0])){
   const {id,x,y,w,h}=item,[u,v,span,d]=placement[id];

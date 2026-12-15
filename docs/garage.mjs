@@ -1,4 +1,4 @@
-import {panoramas,isRoom,isBoard} from './rooms.mjs?v=orb1';
+import {panoramas,isRoom,isBoard} from './rooms.mjs?v=loft1';
 import {isolatedDetail} from './objects.mjs';
 import {inspectorControls} from './inspect.mjs';
 import {atmosphere} from './atmosphere.mjs?v=2';
@@ -405,7 +405,7 @@ async function route(){
  help3d.hidden=false;help3d.textContent='Ouverture de la scène…';
  score3d();$('leave').focus();
  try{
-  const m=await import('./workshop.mjs?v=orb1');
+  const m=await import('./workshop.mjs?v=loft1');
   if(seq!==serial)return;
   visit??=m.createWorkshop({
    status:id=>getRecord(state,id).status,

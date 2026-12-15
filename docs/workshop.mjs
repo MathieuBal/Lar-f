@@ -1,6 +1,6 @@
 import * as T from './vendor/three.mjs';
 
-import {panoramas} from './rooms.mjs?v=orb1';
+import {panoramas} from './rooms.mjs?v=loft1';
 
 function releaseRoom({world}){
  const resources=new Set();
@@ -25,7 +25,7 @@ export function createWorkshop({status,inspectItem}){
  const camera=new T.PerspectiveCamera(65,1,.05,30),ray=new T.Raycaster();
  const motion=matchMedia('(prefers-reduced-motion: reduce)');
  const clamp=T.MathUtils.clamp;
- const initialPitch=id=>id==='space' ? .105 : -.12;
+ const initialPitch=id=>id==='space' ? .105 : id==='attic' ? .055 : -.12;
  const defaultZoom=()=>view.clientWidth<view.clientHeight*.6?.66:.81;
  let run=false,frame=0,last=0,t=0,yaw=0,pitch=-.12,zoom=defaultZoom(),show=false,paused=motion.matches;
  const touches=new Map();
@@ -56,7 +56,7 @@ export function createWorkshop({status,inspectItem}){
    const id=target.userData.id,ref=refs.find(r=>r.id===id);
    const pin=document.createElement('button');pin.dataset.clue=id;pin.hidden=true;
    const dot=document.createElement('span');pin.append(dot);pins.append(pin);
-   const labels={kerbal:'Casque vert et fusée',astro:'Casque doré et sac à modules colorés',totoro:'Hibou gris coiffé d’une feuille',freddy:'Ours en peluche, haut-de-forme et pizza',yoshi:'Œuf à pois verts et queue de dinosaure',spyro:'Œuf violet à cornes',kirby:'Boule rose sur un socle étoilé',crash:'Caisse marquée et fruits',dq:'Goutte bleue en verre',among:'Casque spatial rouge',pac:'Disque jaune et pastilles',muppet:'Banjo et grenouille sur une petite scène',got:'Trône hérissé de lames',mask:'Chapeau noir, respirateur et cristaux bleus',minion:'Lunettes de protection et salopette',bb8:'Sphère mécanique orange',walle:'Botte avec une jeune pousse et extincteur'};
+   const labels={stitch:'Peluche bleue aux grandes oreilles',baymax:'Robot blanc et trousse médicale',kerbal:'Casque vert et fusée',astro:'Casque doré et sac à modules colorés',totoro:'Hibou gris coiffé d’une feuille',freddy:'Ours en peluche, haut-de-forme et pizza',yoshi:'Œuf à pois verts et queue de dinosaure',spyro:'Œuf violet à cornes',kirby:'Boule rose sur un socle étoilé',crash:'Caisse marquée et fruits',dq:'Goutte bleue en verre',among:'Casque spatial rouge',pac:'Disque jaune et pastilles',muppet:'Banjo et grenouille sur une petite scène',got:'Trône hérissé de lames',mask:'Chapeau noir, respirateur et cristaux bleus',minion:'Lunettes de protection et salopette',bb8:'Sphère mécanique orange',walle:'Botte avec une jeune pousse et extincteur'};
    pin.setAttribute('aria-label','Examiner '+(labels[id]||ref.label));
    pin.onclick=()=>inspectItem(ref);
    return {pin,target,ref,dot};

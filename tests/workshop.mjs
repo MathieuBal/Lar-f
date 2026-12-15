@@ -63,22 +63,32 @@ try{
  await page.locator('#next').tap();
  assert.equal(await page.locator('#found3d').textContent(),'1 / 17');
  await page.locator('#swap3d').tap();
+ await page.waitForSelector('[data-clue=pulp]',{state:'attached'});
+ assert.equal(await page.locator('[data-clue]').count(),14);
+ await page.touchscreen.tap(195,422);
+ await page.locator('#inspect[open]').waitFor();
+ assert.equal(await page.locator('#inspect').getAttribute('data-reference'),'pulp');
+ await page.locator('#answer').fill('Pulp Fiction');await page.locator('#answer').press('Enter');
+ await page.locator('#next').tap();
+ assert.equal(await page.locator('#found3d').textContent(),'1 / 14');
+ await page.locator('#swap3d').tap();
  await page.waitForSelector('[data-clue=mask]',{state:'attached'});
  assert.equal(await page.locator('#found3d').textContent(),'2 / 17');
  await page.locator('#leave').tap();
- assert.equal(await page.locator('#score').textContent(),'04');
+ assert.equal(await page.locator('#score').textContent(),'05');
  console.log('Breaking Bad, mobile drag, pause, ray pick, score and exit OK');
  await page.close();
- for(const room of SCENES.slice(0,3)){
+ for(const room of SCENES.slice(0,4)){
  const p=await browser.newPage({viewport:{width:960,height:590},reducedMotion:'reduce'});
  p.on('pageerror',e=>errors.push(e.message));
  await p.goto(url);await p.locator(room.id==='garage'?'.visit':'#scene-tab-'+room.id+'-3d').click();
  await p.waitForSelector('#pins button',{state:'attached'});
  await p.locator('#pins3d').click();
  const seen=new Set();
- await p.keyboard.press(room.id==='arcade'?'ArrowDown':'ArrowUp');
- for(let i=0;i<(room.id==='arcade'?17:9);i++){
-  if(i===8&&room.id==='arcade')for(let j=0;j<3;j++)await p.keyboard.press('ArrowUp');
+ const twoRows=['arcade','diner'].includes(room.id);
+ await p.keyboard.press(twoRows?'ArrowDown':'ArrowUp');
+ for(let i=0;i<(twoRows?17:9);i++){
+  if(i===8&&twoRows)for(let j=0;j<3;j++)await p.keyboard.press('ArrowUp');
   await p.waitForTimeout(450);
   const ids=await p.locator('#pins button:visible').evaluateAll(nodes=>nodes.filter(n=>{
    const r=n.getBoundingClientRect();return r.x>20&&r.x<900&&r.y>10&&r.y<510;

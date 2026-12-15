@@ -8,10 +8,10 @@ const url=process.env.LAREF_URL||'http://localhost:8147/docs/';
 try{
  const page=await browser.newPage({reducedMotion:'reduce'});
  await page.goto(url);
- for(const room of SCENES.slice(0,3)){
+ for(const room of SCENES.slice(0,4)){
  const rows=await page.evaluate(async id=>{
   const T=await import('./vendor/three.mjs');
-  const {makeWorld}=await (id==='arcade'?import('./arcade-world.mjs'):id==='studio'?import('./studio-world.mjs'):import('./workshop-world.mjs'));
+  const {makeWorld}=await import('./'+(id==='garage'?'workshop':id)+'-world.mjs');
   const {world,targets,animate}=await makeWorld();
   const solids=[];
   world.traverse(o=>{if(o.isMesh&&o.material.depthWrite)solids.push(o)});

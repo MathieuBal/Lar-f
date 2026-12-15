@@ -13,7 +13,8 @@ const savedScene=(()=>{try{return storage?.getItem('labz:garage:scene')}catch{re
 const panoramas={
  garage:['Garage','workshop'],
  studio:['Studio TV','studio-room'],
- arcade:['Arcade','arc360-room']
+ arcade:['Arcade','arc360-room'],
+ diner:['Diner','diner360-room']
 };
 const rooms=SCENES.filter(s=>Object.hasOwn(panoramas,s.id));
 const roomKey=s=>s.id==='garage'?s.id:s.id+'-3d';
@@ -408,7 +409,7 @@ async function route(){
  $('garage').inert=!!target;document.querySelector('.app-dock').inert=!!target;
  if(!target){openScene(scene);$('open-3d').focus({preventScroll:true});return}
  animateScene(null);
- $('room3d').textContent=target.id==='arcade'?'L’arcade':target.title;
+ $('room3d').textContent=target.title.length>12?panoramas[target.id][0]:target.title;
  $('swap3d').textContent=panoramas[nextRoom(target).id][0];
  workshop.setAttribute('aria-label','Scène 3D · '+target.title);
  $('look').setAttribute('aria-label',target.title+' à 360 degrés. Fais glisser ou utilise les flèches pour regarder autour de toi.');
@@ -416,7 +417,7 @@ async function route(){
  help3d.hidden=false;help3d.textContent='Ouverture de la scène…';
  score3d();$('leave').focus();
  try{
-  const m=await import('./workshop.mjs?v=arc1');
+  const m=await import('./workshop.mjs?v=din1');
   if(seq!==serial)return;
   visit??=m.createWorkshop({
    status:id=>getRecord(state,id).status,

@@ -1,13 +1,13 @@
 import * as T from './vendor/three.mjs';
 import {loadProps,paintProp,lightProp,castTexture,detailView,sphereRelief} from './workshop-props.mjs?v=props5';
-import {buildSpace,gearAtlas} from './workshop-space.mjs?v=props5';
+import {buildSpace,gearAtlas} from './workshop-space.mjs?v=tv1';
 import {SCENES} from './scene-layout.mjs';
 
 const {sin,cos,PI}=Math,turn=2*PI;
 // Longitude and elevation measured on the 2:1 light probe. Distance is
 // horizontal range in metres, origin at the visitor's eye.
 const unit=turn/1774;
-function mount(parent,node,u,v,d){
+export function mount(parent,node,u,v,d){
  const a=(u-887)*unit;
  node.rotation.y=-a;
  node.position.set(d*sin(a),d*Math.tan((443.5-v)*unit),-d*cos(a));
@@ -16,15 +16,15 @@ function mount(parent,node,u,v,d){
 function canvas(w,h){
  const el=document.createElement('canvas');el.width=w;el.height=h;return el;
 }
-function map(el){
+export function map(el){
  const texture=new T.CanvasTexture(el);texture.colorSpace=T.SRGBColorSpace;return texture;
 }
-function grad(){
+export function grad(){
  const el=canvas(128,128),c=el.getContext('2d'),g=c.createRadialGradient(64,64,0,64,64,64);
  for(const [p,a] of [[0,1],[.18,.74],[.44,.35],[.75,.075],[1,0]])g.addColorStop(p,'rgba(255,255,255,'+a+')');
  c.fillStyle=g;c.fillRect(0,0,128,128);return map(el);
 }
-function surface(parent,w,h,texture,color=0xffffff,opacity=1,shine=false){
+export function surface(parent,w,h,texture,color=0xffffff,opacity=1,shine=false){
  const mesh=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({
   map:texture,color,transparent:true,depthWrite:false,opacity,
   blending:shine?T.AdditiveBlending:T.NormalBlending

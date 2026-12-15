@@ -3,11 +3,11 @@ import * as T from './vendor/three.mjs';
 const unit=Math.PI/887;
 // Project points from the workshop photograph back onto room surfaces.
 // The horizontal origin is the centre of the shutter. Y=0 is eye level.
-function onRay(u,v,range){
+export function onRay(u,v,range){
  const angle=(u-887)*unit;
  return [range*Math.sin(angle),range*Math.tan((443.5-v)*unit),-range*Math.cos(angle)];
 }
-function grid(left,top,w,h,cols,rows,point){
+export function grid(left,top,w,h,cols,rows,point){
  const mesh=new T.PlaneGeometry(1,1,cols,rows);
  const {position,uv}=mesh.attributes;
  for(let i=0;i<position.count;i++){
@@ -16,7 +16,7 @@ function grid(left,top,w,h,cols,rows,point){
  }
  return mesh;
 }
-function shell(world,texture){
+export function shell(world,texture){
  const walls=grid(0,0,1774,887,240,126,(u,v)=>{
   const a=(u-887)*unit,b=(443.5-v)*unit;
   // The door is recessed behind the storage bays at the back.
@@ -48,7 +48,7 @@ function obstacle(world,blockers,geometry,c){
  mesh.userData.alpha=c.getImageData(0,0,c.canvas.width,c.canvas.height);
  world.add(mesh);blockers.push(mesh);return mesh;
 }
-function section(world,blockers,image,range,vertices){
+export function section(world,blockers,image,range,vertices){
  const xs=vertices.map(p=>p[0]),ys=vertices.map(p=>p[1]);
  const x=Math.min(...xs),y=Math.min(...ys),width=Math.max(...xs)-x,height=Math.max(...ys)-y;
  const c=Object.assign(document.createElement('canvas'),{width,height}).getContext('2d');

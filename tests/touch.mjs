@@ -22,7 +22,7 @@ try{
   page.on('pageerror',err=>errors.push(err.message));
   await page.goto(url);await ready(page);
   let count=0;
-  for(const s of SCENES){
+  for(const s of SCENES.slice(1)){
    if(config.hasTouch){await page.locator('#nav-scenes').tap();await page.locator('#picker-scene-'+s.id).tap();}
    else await page.locator('#scene-tab-'+s.id).click();
    await ready(page);
@@ -45,7 +45,7 @@ try{
     count++;
    }
   }
-  console.log(config.viewport.width+'px: '+count+' actual '+(config.hasTouch?'touches':'clicks')+' opened the correct clue across '+SCENES.length+' boards');
+  console.log(config.viewport.width+'px: '+count+' actual '+(config.hasTouch?'touches':'clicks')+' opened the correct clue across '+(SCENES.length-1)+' boards');
   if(config.viewport.width===390){
    await page.locator('#nav-scenes').tap();await page.locator('#picker-scene-crime-cold-cases').tap();
    await ready(page);
@@ -64,7 +64,7 @@ try{
  // Loading failure is recoverable without dismissing or reselecting a board.
  const page=await browser.newPage();
  let first=true;
- await page.route('**/art/garage-expanded.svg',route=>{
+ await page.route('**/art/studio-night.webp',route=>{
   if(first){first=false;return route.abort();}
   return route.continue();
  });

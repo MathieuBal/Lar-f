@@ -13,7 +13,7 @@ try{
   const initialScene=$('room-title').textContent;
   let count=0;
   let passes=[];
-  for(const s of SCENES){
+  for(const s of SCENES.slice(1)){
    $('scene-tab-'+s.id).click();
    for(let i=0;$('racks').inert&&i<200;i++)await tick(25);
    check(!$('racks').inert&&$('scene-image').naturalWidth>0,'failed to load '+s.id);
@@ -37,10 +37,10 @@ try{
     }
    }
    passes.push(s.id);
-   out.textContent=lines.join('\n')+'\n'+width+' px: '+passes.length+'/'+SCENES.length+' tableaux…';
+   out.textContent=lines.join('\n')+'\n'+width+' px: '+passes.length+'/'+(SCENES.length-1)+' tableaux…';
   }
   n+=count;
-  msg(width+' px: '+count+' zones vérifiées · '+SCENES.length+' tableaux');
+  msg(width+' px: '+count+' zones vérifiées · '+(SCENES.length-1)+' tableaux');
   // Restore previously-open scene in this isolated test browsing origin.
   [...d.querySelectorAll('#scene-switcher button')].find(x=>x.querySelector('.room-tab-label').textContent===initialScene)?.click();
   frame.remove();

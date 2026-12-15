@@ -1,12 +1,11 @@
 import * as T from './vendor/three.mjs';
-import {makeWorld} from './workshop-world.mjs?v=props5';
 
-export async function createWorkshop({refs,status,inspectItem}){
+export function createWorkshop({status,inspectItem}){
  const $=id=>document.getElementById(id);
  const view=$('look'),help=$('help3d'),pins=$('pins'),toggle=$('pins3d');
  const renderer=new T.WebGLRenderer({canvas:view,antialias:true,alpha:false});
- const {world,targets,blockers,animate,detail}=await makeWorld();
- const solids=[...targets,...blockers];
+ let refs,world,targets,animate,detail,solids,markers=[],roomId,loadToken=0;
+ const cache=new Map();
  const camera=new T.PerspectiveCamera(65,1,.05,30),ray=new T.Raycaster();
  const motion=matchMedia('(prefers-reduced-motion: reduce)');
  const clamp=T.MathUtils.clamp;
@@ -14,15 +13,31 @@ export async function createWorkshop({refs,status,inspectItem}){
  let run=false,frame=0,last=0,t=0,yaw=0,pitch=-.12,zoom=defaultZoom(),show=false,paused=motion.matches;
  const touches=new Map();
  let drag=null;
- const markers=targets.map(target=>{
-  const id=target.userData.id,ref=refs.find(r=>r.id===id);
-  const pin=document.createElement('button');pin.dataset.clue=id;pin.hidden=true;
-  const dot=document.createElement('span');pin.append(dot);pins.append(pin);
-  const labels={mask:'Chapeau noir, respirateur et cristaux bleus',minion:'Lunettes de protection et salopette',bb8:'Sphère mécanique orange',walle:'Botte avec une jeune pousse et extincteur'};
-  pin.setAttribute('aria-label','Examiner '+(labels[id]||ref.label));
-  pin.onclick=()=>inspectItem(ref);
-  return {pin,target,ref,dot};
- });
+ async function openRoom(id,list){
+  const token=++loadToken;
+  if(!cache.has(id)){
+   const src=id==='studio'?import('./studio-world.mjs?v=tv1'):import('./workshop-world.mjs?v=tv1');
+   cache.set(id,src.then(m=>m.makeWorld()).catch(e=>{cache.delete(id);throw e}));
+  }
+  const bundle=await cache.get(id);
+  if(token!==loadToken)return;
+  ({world,targets,animate,detail}=bundle);
+  refs=list;solids=[...targets,...bundle.blockers];
+  pins.replaceChildren();
+  if(roomId!==id){
+   yaw=0;pitch=-.12;zoom=defaultZoom();show=false;toggle.setAttribute('aria-pressed','false');
+  }
+  roomId=id;
+  markers=targets.map(target=>{
+   const id=target.userData.id,ref=refs.find(r=>r.id===id);
+   const pin=document.createElement('button');pin.dataset.clue=id;pin.hidden=true;
+   const dot=document.createElement('span');pin.append(dot);pins.append(pin);
+   const labels={muppet:'Banjo et grenouille sur une petite scène',got:'Trône hérissé de lames',mask:'Chapeau noir, respirateur et cristaux bleus',minion:'Lunettes de protection et salopette',bb8:'Sphère mécanique orange',walle:'Botte avec une jeune pousse et extincteur'};
+   pin.setAttribute('aria-label','Examiner '+(labels[id]||ref.label));
+   pin.onclick=()=>inspectItem(ref);
+   return {pin,target,ref,dot};
+  });
+ }
  function refresh(){
   for(const {pin,ref,dot} of markers){
    const state=status(ref.id);pin.classList.toggle('done',state!=='open');
@@ -112,7 +127,7 @@ export async function createWorkshop({refs,status,inspectItem}){
   drag=null;
  }
  view.onpointerup=view.onpointercancel=view.onlostpointercapture=release;
- view.addEventListener('wheel',e=>{
+ $('workshop').addEventListener('wheel',e=>{
   e.preventDefault();
   const scale=e.deltaMode===1?16:1;
   if(e.ctrlKey)aim(yaw,pitch,zoom*Math.exp(-e.deltaY*.01));
@@ -144,13 +159,13 @@ export async function createWorkshop({refs,status,inspectItem}){
  document.querySelectorAll('dialog').forEach(d=>d.addEventListener('close',schedule));
  view.addEventListener('webglcontextrestored',resize);
  return {
-  detail,
+  openRoom,detail:id=>detail(id),
   start(){
    run=true;resize();refresh();pause(paused);animate(t);
    help.hidden=false;help.textContent='Glisse pour regarder autour de toi. Touche un objet pour l’examiner.';
    view.focus({preventScroll:true});
   },
-  stop(){run=false;cancelAnimationFrame(frame);frame=0;touches.clear();drag=null},
+  stop(){++loadToken;pins.replaceChildren();run=false;cancelAnimationFrame(frame);frame=0;touches.clear();drag=null},
   refresh
  };
 }

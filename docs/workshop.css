@@ -32,3 +32,8 @@ body:has(#workshop:not([hidden])){overflow:hidden}
  #help3d{top:max(12px,env(safe-area-inset-top));bottom:auto;left:54%;max-width:calc(100% - 340px);font-size:12px;padding:7px 12px}
  #workshop:has(#help3d:not([hidden])) #direction{display:none}
 }
+
+#workshop #swap3d{margin-left:auto;border:1px solid #ffe6bc50;border-radius:20px;padding:8px 12px;color:#ffda99;background:#15191dde;font:600 13px system-ui}
+#swap3d::after{content:" →"}
+#workshop #found3d{margin-left:0;white-space:nowrap}
+@media(max-width:540px){#workshop #direction{display:none}#workshop header{gap:6px}#workshop h2{font-size:16px}#workshop #found3d,#workshop #swap3d{padding:7px;font-size:12px}}

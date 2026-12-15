@@ -10,7 +10,9 @@ const storage=(()=>{try{return window.localStorage}catch{return null}})();
 const labels={film:'Film',jeu:'Jeu vidéo',serie:'Série'};
 let state=loadState(storage), current=null, from=null, dirty=false;
 const savedScene=(()=>{try{return storage?.getItem('labz:garage:scene')}catch{return null}})();
-let scene=SCENES.find(s=>s.id===savedScene)??SCENES[0];
+const rooms=SCENES.filter(s=>['garage','studio'].includes(s.id));
+const studio=rooms.find(s=>s.id==='studio');
+let immersive=null,scene=SCENES.find(s=>s.id===savedScene&&s.id!=='garage')??studio;
 const refsFor=s=>REFERENCES.filter(r=>Object.hasOwn(s.placements,r.id));
 function el(tag,cl,content){const node=document.createElement(tag);if(cl)node.className=cl;if(content!==undefined)node.textContent=content;return node;}
 function detail(ref){
@@ -96,6 +98,10 @@ function renderScore(){
  $('room-count').textContent=room.found+'/'+room.total+' trouvées'+(room.revealed?' · '+room.revealed+' révélée'+(room.revealed>1?'s':''):'');
  for(const s of SCENES){
   const tally=getScore(state,refsFor(s));
+  if(s===studio){
+   $('scene-count-studio-3d').textContent=tally.found+'/'+tally.total;
+   $('picker-count-studio-3d').textContent=tally.found+'/'+tally.total+' trouvées';
+  }
   $('scene-count-'+s.id).textContent=tally.found+'/'+tally.total;
   $('scene-tab-'+s.id).setAttribute('aria-pressed',String(s===scene));
   $('picker-count-'+s.id).textContent=tally.found+'/'+tally.total+' trouvées';
@@ -175,19 +181,23 @@ $('zoom-out').onclick=()=>setZoom(zoom-1);
 $('zoom-in').onclick=()=>setZoom(zoom+1);
 $('zoom-fit').onclick=()=>setZoom(0);
 function makeSwitcher(){
- for(const s of SCENES){
-  const b=el('button','room-tab'); b.type='button'; b.id='scene-tab-'+s.id;b.setAttribute('aria-controls','atelier');
-  const label=el('span','room-tab-label',s.title), count=el('span','room-tab-count');count.id='scene-count-'+s.id;
-  b.append(label,count);b.onclick=()=>openScene(s);$('scene-switcher').append(b);
-  const card=el('button','picker-item');card.type='button';card.id='picker-scene-'+s.id;
-  const pic=el('img');pic.alt='';pic.loading='lazy';pic.decoding='async';pic.dataset.src=s.image;
-  const cardLabel=el('span','picker-item-title',s.title);
-  const cardCount=el('span','picker-item-count');cardCount.id='picker-count-'+s.id;
+ const entries=[...rooms.map(s=>[s,true]),...SCENES.filter(s=>s.id!=='garage').map(s=>[s,false])];
+ for(const [s,spatial] of entries){
+  const key=s.id+(spatial&&s===studio?'-3d':'');
+  const title=s.title+(spatial?' · 3D':'');
+  const select=()=>{if(spatial)location.hash=s.id+'-3d';else openScene(s)};
+  const b=el('button','room-tab'); b.type='button'; b.id='scene-tab-'+key;b.setAttribute('aria-controls',spatial?'workshop':'atelier');
+  const label=el('span','room-tab-label',title), count=el('span','room-tab-count');count.id='scene-count-'+key;
+  b.append(label,count);b.onclick=select;$('scene-switcher').append(b);
+  const card=el('button','picker-item');card.type='button';card.id='picker-scene-'+key;
+  const pic=el('img');pic.alt='';pic.loading='lazy';pic.decoding='async';pic.dataset.src=spatial?(s===studio?'./art/studio-room.webp':'./art/workshop.webp'):s.image;
+  const cardLabel=el('span','picker-item-title',title);
+  const cardCount=el('span','picker-item-count');cardCount.id='picker-count-'+key;
   card.append(pic);
   if(s.theme)card.append(el('span','picker-item-theme',s.theme));
   card.append(cardLabel,cardCount);
   card.onclick=()=>{
-   $('scene-picker').close();openScene(s);
+   $('scene-picker').close();select();
    viewport.focus({preventScroll:true});
   };
   $('picker-grid').append(card);
@@ -202,6 +212,7 @@ function makeSwitcher(){
  for(const s of [...SCENES].reverse()){
   if(s.fresh)$('picker-grid').prepend($('picker-scene-'+s.id));
  }
+ $('picker-grid').prepend($('picker-scene-garage'),$('picker-scene-studio-3d'));
 }
 function loadPickerPhoto(pic) {
  if(!pic?.dataset.src)return;
@@ -228,6 +239,7 @@ function showPicker(){
 
 let sceneLoad=0;
 function openScene(target){
+ if(target.id==='garage'){location.hash='garage-3d';return}
  const seq=++sceneLoad;
  animateScene(null);
  scene=target;
@@ -286,19 +298,19 @@ function nextUnfinishedScene(){
 }
 function updateInspector(){
  const ref=current, rec=getRecord(state,ref.id),closed=rec.status!=='open';
- $('inspect-tag').textContent=scene.title+" · "+labels[ref.kind];
+ $('inspect-tag').textContent=(immersive??scene).title+" · "+labels[ref.kind];
  $('object-title').textContent=closed?ref.title:'D’où vient cet objet ?';
  $('intro-copy').textContent=closed?(rec.status==='found'?'Référence trouvée.':'Réponse révélée, non comptée dans le score.'):'Écris le titre de l’œuvre. Français ou anglais.';
  $('guess').hidden=closed;$('answer').disabled=closed;$('hint').hidden=closed||rec.hints>=ref.hints.length;
  $('hint').textContent=rec.hints===0?'Un indice':'Un autre indice';
  $('reveal').hidden=closed||rec.hints<ref.hints.length;
  $('next').hidden=!closed;
- $('next').textContent=!workshop.hidden?'Retour au garage':nextUnfinishedScene()?'Changer de tableau':'Revenir à l’image';
+ $('next').textContent=!workshop.hidden?'Retour à la scène':nextUnfinishedScene()?'Changer de tableau':'Revenir à l’image';
  $('hints').replaceChildren();$('hints').hidden=rec.hints<1||closed;
  ref.hints.slice(0,rec.hints).forEach((h,i)=>$('hints').append(el('p','', 'Indice '+(i+1)+' : '+h)));
 }
 function inspect(ref,source){
- if(!Object.hasOwn(scene.placements,ref.id))return;
+ if(!Object.hasOwn((immersive??scene).placements,ref.id))return;
  from=source??null;current=ref;dirty=false;
  inspector.dataset.reference=ref.id;
  showItem(!workshop.hidden&&visit?visit.detail(ref.id):detail(ref),ref.id);
@@ -359,7 +371,11 @@ queueViewport();
 
 // Share the original answer dialog, clues and progress with the flat board.
 const workshop=$('workshop'),help3d=$('help3d');
-let visit,previous,loadVisit;
+let visit,serial=0;
+$('swap3d').onclick=()=>{
+ const other=rooms.find(s=>s!==immersive);
+ history.replaceState(null,'','#'+other.id+'-3d');route();
+};
 $('open-3d').onclick=()=>location.hash='garage-3d';
 function leave(){
  history.replaceState(null,'',location.pathname+location.search);
@@ -370,32 +386,43 @@ window.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&!workshop.hidden&&!document.querySelector('dialog[open]'))leave();
 });
 function score3d(){
- $('found3d').textContent=getScore(state,refsFor(SCENES[0])).found+' / 17';
+ const {found,total}=getScore(state,refsFor(immersive));
+ $('found3d').textContent=found+' / '+total;
  visit?.refresh();
 }
 async function route(){
- const active=location.hash==='#garage-3d';
- if(active===!workshop.hidden)return;
- workshop.hidden=!active;
- $('garage').inert=active;document.querySelector('.app-dock').inert=active;
- if(!active){
-  visit?.stop();openScene(previous);$('open-3d').focus({preventScroll:true});return;
- }
- previous=scene;
- if(scene!==SCENES[0])openScene(SCENES[0]);
+ const target=rooms.find(s=>location.hash==='#'+s.id+'-3d')??null;
+ if(immersive===target)return;
+ const seq=++serial;
+ visit?.stop();
+ if(inspector.open)inspector.close();
+ immersive=target;
+ workshop.hidden=!target;
+ $('garage').inert=!!target;document.querySelector('.app-dock').inert=!!target;
+ if(!target){openScene(scene);$('open-3d').focus({preventScroll:true});return}
  animateScene(null);
+ $('room3d').textContent=target.title;
+ $('swap3d').textContent=target===studio?'Garage':'Studio TV';
+ workshop.setAttribute('aria-label','Scène 3D · '+target.title);
+ $('look').setAttribute('aria-label',target.title+' à 360 degrés. Fais glisser ou utilise les flèches pour regarder autour de toi.');
+ $('look').style.opacity=0;
+ help3d.hidden=false;help3d.textContent='Ouverture de la scène…';
  score3d();$('leave').focus();
  try{
-  loadVisit??=import('./workshop.mjs?v=props5').then(m=>m.createWorkshop({
-   refs:refsFor(SCENES[0]),status:id=>getRecord(state,id).status,
+  const m=await import('./workshop.mjs?v=tv1');
+  if(seq!==serial)return;
+  visit??=m.createWorkshop({
+   status:id=>getRecord(state,id).status,
    inspectItem:ref=>inspect(ref,$('look'))
-  }));
-  visit=await loadVisit;
-  if(!workshop.hidden)visit.start();
+  });
+  await visit.openRoom(target.id,refsFor(target));
+  if(seq===serial){visit.start();$('look').style.opacity=1}
  }catch(error){
-  console.error(error);loadVisit=null;
+  if(seq!==serial)return;
+  console.error(error);
   help3d.hidden=false;help3d.textContent='Impossible d’ouvrir la scène. Vérifie la connexion et WebGL 2 ou reviens au tableau avec la flèche.';
  }
 }
 window.addEventListener('hashchange',route);
+if(savedScene==='garage'&&!location.hash)history.replaceState(null,'','#garage-3d');
 route();

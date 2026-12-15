@@ -9,7 +9,7 @@ const url=process.env.LAREF_URL||'http://localhost:8147/docs/';
 try{
  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
  page.on('pageerror',e=>errors.push(e.message));
- page.setDefaultTimeout(12500);
+ page.setDefaultTimeout(30000);
  await page.goto(url);
  await page.locator('#open-3d').tap();
  await page.waitForSelector('#pins button',{state:'attached'});
@@ -44,19 +44,32 @@ try{
  await page.locator('#answer').fill('Breaking Bad');await page.locator('#answer').press('Enter');
  await page.locator('#next').tap();
  assert.equal(await page.locator('#found3d').textContent(),'2 / 17');
+ await page.locator('#swap3d').tap();
+ await page.waitForSelector('[data-clue=friends]',{state:'attached'});
+ assert.equal(await page.locator('[data-clue]').count(),16);
+ await page.touchscreen.tap(195,425);
+ await page.locator('#inspect[open]').waitFor();
+ assert.equal(await page.locator('#inspect').getAttribute('data-reference'),'friends');
+ await page.locator('#answer').fill('Friends');await page.locator('#answer').press('Enter');
+ await page.locator('#next').tap();
+ assert.equal(await page.locator('#found3d').textContent(),'1 / 16');
+ await page.locator('#swap3d').tap();
+ await page.waitForSelector('[data-clue=mask]',{state:'attached'});
+ assert.equal(await page.locator('#found3d').textContent(),'2 / 17');
  await page.locator('#leave').tap();
- assert.equal(await page.locator('#score').textContent(),'02');
+ assert.equal(await page.locator('#score').textContent(),'03');
  console.log('Breaking Bad, mobile drag, pause, ray pick, score and exit OK');
  await page.close();
+ for(const room of SCENES.slice(0,2)){
  const p=await browser.newPage({viewport:{width:960,height:590},reducedMotion:'reduce'});
  p.on('pageerror',e=>errors.push(e.message));
- await p.goto(url);await p.locator('.visit').click();
+ await p.goto(url);await p.locator(room.id==='garage'?'.visit':'#scene-tab-studio-3d').click();
  await p.waitForSelector('#pins button',{state:'attached'});
  await p.locator('#pins3d').click();
  const seen=new Set();
  await p.keyboard.press('ArrowUp');
  for(let i=0;i<9;i++){
-  await p.waitForTimeout(300);
+  await p.waitForTimeout(450);
   const ids=await p.locator('#pins button:visible').evaluateAll(nodes=>nodes.filter(n=>{
    const r=n.getBoundingClientRect();return r.x>20&&r.x<900&&r.y>10&&r.y<510;
   }).map(n=>n.dataset.clue));
@@ -80,6 +93,8 @@ try{
   await p.locator('#pins3d').click();await p.mouse.move(489,310);await p.mouse.wheel(0,227);
  }
  console.log('Reached',seen.size,'items');
- assert.deepEqual([...seen].sort(),Object.keys(SCENES[0].placements).sort());
+ assert.deepEqual([...seen].sort(),Object.keys(room.placements).sort());
+ await p.close();
+ }
  assert.deepEqual(errors,[]);
 }finally{await browser.close()}

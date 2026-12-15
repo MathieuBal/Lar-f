@@ -1,6 +1,6 @@
 import * as T from './vendor/three.mjs';
-import {shell,section,grid,onRay} from './workshop-space.mjs?v=tv1';
-import {mount,map,surface,grad} from './workshop-world.mjs?v=tv1';
+import {shell,section,attached} from './workshop-space.mjs?v=orb1';
+import {mount,map,surface,grad} from './workshop-world.mjs?v=orb1';
 import {castTexture,detailView} from './workshop-props.mjs?v=props5';
 
 const scale=Math.PI/887;
@@ -48,16 +48,14 @@ function crop(sheets,id){
  return art;
 }
 // Use the same cylindrical projection as each local surface.
-function panel(world,x,y,w,h,d){
+function panel(world,x,y,w,h,source){
  const art=canvas(w*3,h*3),ctx=art.getContext('2d'),tex=map(art);
  tex.generateMipmaps=false;tex.minFilter=T.LinearFilter;
- const mesh=new T.Mesh(grid(x,y,w,h,Math.ceil(w/8),Math.ceil(h/8),(u,v)=>onRay(u,v,d)),
-  new T.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false}));
- world.add(mesh);ctx.setTransform(3,0,0,3,-x*3,-y*3);
+ attached(world,tex,x,y,w,h,source);ctx.setTransform(3,0,0,3,-x*3,-y*3);
  return draw=>{ctx.clearRect(x,y,w,h);ctx.save();draw(ctx);ctx.restore();tex.needsUpdate=true};
 }
 function kitchen(world,jobs){
- const dial=panel(world,788,256,106,105,4.15);
+ const dial=panel(world,788,256,106,105);
  let previous=-1;
  jobs.push(t=>{
   const second=Math.floor(t);
@@ -79,35 +77,40 @@ function kitchen(world,jobs){
   });
  });
  for(const [x,tilt,items] of [[572,-.055,['ALL DAY','SHORT STACK     2.50','EGGS & TOAST    1.95','CHERRY PIE      1.50']],[982,.055,['ICE COLD','VANILLA MALT    1.85','ROOT BEER       1.20','PINK LEMONADE   1.00']]]){
-  panel(world,x,282,123,80,4.22)(c=>{
+  panel(world,x,282,123,80)(c=>{
    c.translate(x+4,302-tilt*55);c.transform(1,tilt,0,1,0,0);
    items.forEach((s,i)=>{c.fillStyle=i?'#ffecc5':'#88f0d7';c.font=i?'bold 9px monospace':'bold 12px monospace';c.fillText(s,i?0:26,14*i)});
   });
  }
 }
 function highway(world,jobs){
- const road=panel(world,1168,437,533,33,5.25);
+ const road=panel(world,1168,437,533,33);
  jobs.push(t=>road(c=>{
   // The posts, trees and window sills stay in front of the passing traffic.
   c.beginPath();
   for(const [left,right] of [[1174,1187],[1198,1272],[1288,1441],[1468,1519],[1529,1594],[1605,1694]])c.rect(left,438,right-left,29);
   c.clip();
-  for(const [speed,phase,y] of [[81,206,457],[-64,476,453]]){
+  for(const [speed,phase,y] of [[53,206,457],[-46,476,453]]){
    const x=(t*Math.abs(speed)+phase)%825;
-   c.save();c.translate(speed>0?1090+x:1770-x,y);c.scale(Math.sign(speed),1);
+   c.save();c.translate(speed>0?1090+x:1770-x,y);c.scale(Math.sign(speed)*.72,.72);
    c.fillStyle=speed>0?'#472b37':'#244053';
    c.beginPath();c.moveTo(-20,0);c.lineTo(-18,-5);c.lineTo(-11,-6);c.lineTo(-7,-10);c.lineTo(5,-10);c.lineTo(11,-6);c.lineTo(19,-4);c.lineTo(20,0);c.fill();
-   c.fillStyle='#967789';c.fillRect(-6,-9,10,3);
-   for(const a of [-12,11]){c.beginPath();c.arc(a,0,2.6,0,7);c.fillStyle='#201929';c.fill()}
-   c.shadowBlur=14;c.shadowColor=c.fillStyle='#ff3e21';c.fillRect(-20,-4,4,2);
+   const glass=c.createLinearGradient(0,-10,0,-5);
+   glass.addColorStop(0,'#deb198');glass.addColorStop(1,'#716284');c.fillStyle=glass;
+   c.beginPath();c.moveTo(-9,-6);c.lineTo(-6,-9);c.lineTo(4,-9);c.lineTo(9,-6);c.fill();
+   c.fillStyle='#352841';c.fillRect(-2,-9,1,4);
+   c.fillStyle='#bf9087';c.fillRect(-18,-5,35,.65);
+   c.fillStyle='#38314e88';c.fillRect(-19,1,40,1.8);
+   for(const a of [-12,11]){c.beginPath();c.arc(a,0,2.6,0,7);c.fillStyle='#201929';c.fill();c.fillStyle='#977a79';c.fillRect(a-1,-1,2,2)}
+   c.shadowBlur=8;c.shadowColor=c.fillStyle='#ff3e21';c.fillRect(-20,-4,4,2);
    c.shadowColor=c.fillStyle='#fff5bf';c.fillRect(16,-4,4,2);
    const beam=c.createLinearGradient(19,0,60,0);beam.addColorStop(0,'#ffdea682');beam.addColorStop(1,'#ffe9b100');
    c.fillStyle=beam;c.beginPath();c.moveTo(19,-4);c.lineTo(60,-5);c.lineTo(60,4);c.lineTo(19,-2);c.fill();c.restore();
   }
  }));
 }
-function music(world,jobs){
- const lights=panel(world,112,354,170,235,2.93);
+function music(world,jobs,jukebox){
+ const lights=panel(world,112,354,170,235,jukebox);
  jobs.push(t=>lights(c=>{
   c.globalCompositeOperation='lighter';
   for(let j=0;j<2;j++)for(let i=0;i<12;i++){
@@ -125,11 +128,11 @@ export async function makeWorld(){
  cut(2.42,[[452,493],[821,498],[1190,493],[1188,512],[459,510]]);
  cut(3.0,[[1274,511],[1374,511],[1372,517],[1274,516]]);
  cut(2.97,[[1546,511],[1647,511],[1644,517],[1545,517]]);
- cut(3.02,[[108,427],[124,382],[160,355],[214,350],[256,369],[275,415],[279,614],[121,624]]);
+ const jukebox=cut(3.02,[[108,427],[124,382],[160,355],[214,350],[256,369],[275,415],[279,614],[121,624]]);
  for(const u of [513,634,756,887,1012,1133]){
   cut(1.97,[[u-38,538],[u+38,538],[u+37,556],[u-37,556]]);
  }
- kitchen(world,jobs);highway(world,jobs);music(world,jobs);
+ kitchen(world,jobs);highway(world,jobs);music(world,jobs,jukebox);
  function place(id,[u,v,span,d],decor=false){
   const art=crop(sheets,id),w=2*d*Math.tan(span*scale/2),h=w*art.height/art.width;
   const anchor=mount(world,new T.Group(),u,v,d),wall=id==='grease';
@@ -155,9 +158,9 @@ export async function makeWorld(){
    jobs.push(t=>{
     c.clearRect(0,0,128,192);
     for(let i=0;i<26;i++){
-     const a=(i/26+t*.36)%1,x=62+Math.sin(a*7+t*2)*a*27+Math.sin(7*i)*13,y=191-187*a;
-     const r=10+24*a,g=c.createRadialGradient(x,y,0,x,y,r);
-     g.addColorStop(0,'rgba(250,248,240,'+.16*(1-a)+')');g.addColorStop(1,'#ffffff00');
+     const a=(i/26+t*.29)%1,x=62+Math.sin(a*7+t*2)*a*27+Math.sin(7*i)*8,y=191-187*a;
+     const r=15+25*a,g=c.createRadialGradient(x,y,0,x,y,r);
+     g.addColorStop(0,'rgba(250,248,240,'+.106*(1-a)+')');g.addColorStop(1,'#ffffff00');
      c.fillStyle=g;c.fillRect(x-r,y-r,2*r,2*r);
     }
     tex.needsUpdate=true;
@@ -171,6 +174,6 @@ export async function makeWorld(){
  place('stool',[149,681,74,1.65],true);
  let last=-1;
  return {world,targets,blockers,detail:id=>detailView(originals.get(id)),animate(t){
-  if(t-last<.05)return;last=t;for(const job of jobs)job(t);
+  if(t-last<.03)return;last=t;for(const job of jobs)job(t);
  }};
 }

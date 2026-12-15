@@ -65,7 +65,7 @@ try{
  // Loading failure is recoverable without dismissing or reselecting a board.
  const page=await browser.newPage();
  let first=true;
- await page.route('**/art/relay-night.webp',route=>{
+ await page.route('**/art/attic-night.webp',route=>{
   if(first){first=false;return route.abort();}
   return route.continue();
  });

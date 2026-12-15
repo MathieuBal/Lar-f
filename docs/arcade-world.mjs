@@ -1,6 +1,6 @@
 import * as T from './vendor/three.mjs';
-import {shell,section,grid,onRay} from './workshop-space.mjs?v=tv1';
-import {mount,map,surface,grad} from './workshop-world.mjs?v=tv1';
+import {shell,section,attached} from './workshop-space.mjs?v=orb1';
+import {mount,map,surface,grad} from './workshop-world.mjs?v=orb1';
 import {castTexture,detailView} from './workshop-props.mjs?v=props5';
 
 const scale=Math.PI/887;
@@ -74,13 +74,11 @@ function display(id,c,t){
 }
 function windowRain(world,jobs){
  const art=canvas(600,288),ctx=art.getContext('2d'),tex=map(art);
- const glass=new T.Mesh(grid(1340,314,300,144,40,24,(u,v)=>onRay(u,v,4.6)),
-  new T.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false}));
- world.add(glass);
+ attached(world,tex,1340,314,300,144);
  ctx.scale(2,2);ctx.beginPath();
  // Keep drops below pendant lights and clear of the plant at the left.
  for(const x of [25,75,143,214]){
-  const w=x===25?35:58;
+  const w=x===25?35:x===214?45:58;
   ctx.rect(x,63,w,79);
   ctx.rect(x,5,w,x===143?43:23);
  }
@@ -89,8 +87,8 @@ function windowRain(world,jobs){
   ctx.clearRect(0,0,300,144);
   for(let i=0;i<105;i++){
    const y=((i*43.1+t*(3+i%15))%166)-9,x=i*71.37%288+Math.sin(i+y*.19)*.65;
-   ctx.fillStyle='#0015386b';ctx.fillRect(x,y,1.4,2.8);
-   ctx.fillStyle='#a8e8ff68';ctx.fillRect(x,y+2,.85,1.3);
+   ctx.fillStyle='#00153860';ctx.beginPath();ctx.ellipse(x,y,1,1.65,0,0,7);ctx.fill();
+   ctx.fillStyle='#a8e8ff68';ctx.fillRect(x,y+.6,.85,.7);
    ctx.fillStyle='#afdfff27';ctx.fillRect(x,y-i%9,.65,i%9);
   }
   tex.needsUpdate=true;
@@ -108,17 +106,26 @@ export async function makeWorld(){
  cut(2.8,[[1516,504],[1613,504],[1611,510],[1516,510]]);
  windowRain(world,jobs);
  for(const [id,u,v,w,h] of [['pac',721,412,104,80],['tetris',887,411,117,82],['invaders',1055,412,104,80]]){
-  const art=canvas(240,180),ctx=art.getContext('2d'),tex=map(art),d=2.59;
+  const art=canvas(240,180),ctx=art.getContext('2d'),tex=map(art),d=2.674;
   tex.generateMipmaps=false;tex.minFilter=T.LinearFilter;
   const anchor=mount(world,new T.Group(),u,v,d);
   const screen=surface(anchor,w*scale*d,h*scale*d,tex);
+  // Match the cabinet curvature. A tangent plane cuts through the bezel at both edges.
+  const glass=new T.PlaneGeometry(w*scale*d,h*scale*d,24,16);
+  const {position,uv}=glass.attributes;
+  for(let k=0;k<position.count;k++){
+   const angle=(uv.getX(k)-.5)*w*scale;
+   const elevation=(443.5-v+(uv.getY(k)-.5)*h)*scale;
+   position.setXYZ(k,d*Math.sin(angle),d*Math.tan(elevation)-anchor.position.y,d*(1-Math.cos(angle)));
+  }
+  screen.geometry.dispose();screen.geometry=glass;
   screen.material.depthWrite=true;screen.renderOrder=1;
   display(id,ctx,0);
   screen.userData={id,u,v,alpha:ctx.getImageData(0,0,240,180)};
   targets.push(screen);originals.set(id,art);
   const glow=surface(anchor,1.58,1.27,soft,id==='tetris'?0x9e5aff:0x218eff,.18,true);
   glow.position.z=.01;glow.renderOrder=2;
-  jobs.push(t=>{display(id,ctx,t);tex.needsUpdate=true;glow.material.opacity=.16+.045*Math.sin(t*5+u)});
+  jobs.push(t=>{display(id,ctx,t);tex.needsUpdate=true;glow.material.opacity=.09+.025*Math.sin(t*5+u)});
  }
  function place(id,[u,v,span,d],decor=false){
   const art=crop(sheets,id),w=2*d*Math.tan(span*scale/2),h=w*art.height/art.width;
@@ -152,6 +159,6 @@ export async function makeWorld(){
  }
  let last=-1;
  return {world,targets,blockers,detail:id=>detailView(originals.get(id)),animate(t){
-  if(t-last<.066)return;last=t;for(const job of jobs)job(t);
+  if(t-last<.041)return;last=t;for(const job of jobs)job(t);
  }};
 }

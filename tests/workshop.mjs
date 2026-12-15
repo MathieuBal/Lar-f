@@ -82,10 +82,19 @@ try{
  await page.locator('#next').tap();
  assert.equal(await page.locator('#found3d').textContent(),'1 / 14');
  await page.locator('#swap3d').tap();
+ await page.waitForSelector('[data-clue=hal]',{state:'attached'});
+ assert.equal(await page.locator('[data-clue]').count(),14);
+ await page.touchscreen.tap(195,485);
+ await page.locator('#inspect[open]').waitFor();
+ assert.equal(await page.locator('#inspect').getAttribute('data-reference'),'hal');
+ await page.locator('#answer').fill('2001');await page.locator('#answer').press('Enter');
+ await page.locator('#next').tap();
+ assert.equal(await page.locator('#found3d').textContent(),'1 / 14');
+ await page.locator('#swap3d').tap();
  await page.waitForSelector('[data-clue=mask]',{state:'attached'});
  assert.equal(await page.locator('#found3d').textContent(),'2 / 17');
  await page.locator('#leave').tap();
- assert.equal(await page.locator('#score').textContent(),'06');
+ assert.equal(await page.locator('#score').textContent(),'07');
  console.log('Breaking Bad, mobile drag, pause, ray pick, score and exit OK');
  await page.close();
  for(const room of SCENES.filter(isRoom)){
@@ -95,7 +104,8 @@ try{
  await p.waitForSelector('#pins button',{state:'attached'});
  await p.locator('#pins3d').click();
  const seen=new Set();
- const twoRows=['arcade','diner','museum'].includes(room.id);
+ const twoRows=['arcade','diner','museum','space'].includes(room.id);
+ if(room.id==='space')for(let j=0;j<2;j++)await p.keyboard.press('ArrowDown');
  await p.keyboard.press(twoRows?'ArrowDown':'ArrowUp');
  for(let i=0;i<(twoRows?17:9);i++){
   if(i===8&&twoRows)for(let j=0;j<3;j++)await p.keyboard.press('ArrowUp');

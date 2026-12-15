@@ -1,6 +1,6 @@
 import * as T from './vendor/three.mjs';
 import {loadProps,paintProp,lightProp,castTexture,detailView,sphereRelief} from './workshop-props.mjs?v=props5';
-import {buildSpace,gearAtlas} from './workshop-space.mjs?v=tv1';
+import {buildSpace,gearAtlas,attached} from './workshop-space.mjs?v=orb1';
 import {SCENES} from './scene-layout.mjs';
 
 const {sin,cos,PI}=Math,turn=2*PI;
@@ -105,9 +105,7 @@ function shower(world){
  // Keep each rivulet in the transparent area of a single pane. The window
  // occupies only a fraction of the environment so update a small UV patch.
  const pane=canvas(540,230),c=pane.getContext('2d'),tex=map(pane);
- const geo=new T.SphereGeometry(12,56,24,turn*125/1774,540*unit,230*unit,230*unit);
- geo.scale(-1,1,1);geo.rotateY(-PI/2);
- world.add(new T.Mesh(geo,new T.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false})));
+ attached(world,tex,125,230,540,230);
  const drops=[];
  for(const [columns,rows] of [
   [[322,352,384,414,443,469,492],[257,285,323,363,402,437]],
@@ -116,7 +114,7 @@ function shower(world){
  ]){
   for(let i=1;i<columns.length;i++)for(let j=1;j<rows.length;j++){
    const x=columns[i-1]+3,y=rows[j-1]+5;
-   if(y>364&&x<440)continue;
+   if((y>364&&x<440)||(x<241&&y>326)||(x>521&&y>374))continue;
    for(let n=0;n<4;n++)drops.push([x-125+Math.random()*(columns[i]-x-3),y-230,rows[j]-y-4,Math.random(),2+Math.random()*8]);
   }
  }
@@ -125,8 +123,8 @@ function shower(world){
   if(t-last<.07)return;last=t;c.clearRect(0,0,540,230);
   for(const [x,y,h,r,speed] of drops){
    const f=(t/speed+r)%1,slip=Math.max(0,(f-.35)/.65),v=y+h*slip**2;
-   c.fillStyle='rgba(190,230,255,'+(.78*sin(f*PI))+')';
-   c.fillRect(x,v,.85,1.6);c.fillStyle='#b9defc45';c.fillRect(x,Math.max(y,v-7),.6,Math.min(v-y,7));
+   c.fillStyle='rgba(190,230,255,'+(.5*sin(f*PI))+')';
+   c.beginPath();c.ellipse(x,v,.62,1.04,0,0,turn);c.fill();c.fillStyle='#b9defc25';c.fillRect(x,Math.max(y,v-7),.6,Math.min(v-y,7));
   }
   tex.needsUpdate=true;
  };
@@ -234,7 +232,7 @@ export async function makeWorld(){
  const points=new Float32Array(400*3);
  for(let i=0;i<points.length;i++)points[i]=(Math.random()-.5)*9;
  const dust=new T.BufferGeometry();dust.setAttribute('position',new T.BufferAttribute(points,3));
- const motes=new T.Points(dust,new T.PointsMaterial({color:0xffe0b0,map:soft,size:.026,transparent:true,opacity:.46,depthWrite:false}));
- world.add(motes);jobs.push(t=>{motes.rotation.y=t*.024;motes.position.y=.23*sin(t*.4)});
+ const motes=new T.Points(dust,new T.PointsMaterial({color:0xffe0b0,map:soft,size:.016,transparent:true,opacity:.3,depthWrite:false}));
+ world.add(motes);jobs.push(t=>{motes.position.x=.08*sin(t*.23);motes.position.y=.11*sin(t*.32)});
  return {world,targets,blockers,detail:id=>detailView(originals.get(id)),animate(t){for(const job of jobs)job(t)}};
 }

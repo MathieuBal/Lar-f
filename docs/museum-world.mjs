@@ -1,6 +1,6 @@
 import * as T from './vendor/three.mjs';
-import {shell,section,grid,onRay} from './workshop-space.mjs?v=tv1';
-import {mount,map,surface,grad} from './workshop-world.mjs?v=tv1';
+import {shell,section,attached} from './workshop-space.mjs?v=orb1';
+import {mount,map,surface,grad} from './workshop-world.mjs?v=orb1';
 import {castTexture,detailView} from './workshop-props.mjs?v=props5';
 
 const scale=Math.PI/887;
@@ -33,8 +33,7 @@ function sea(world,jobs){
  // Reflections are drawn only on the sea between the window mullions.
  const c=Object.assign(document.createElement('canvas'),{width:840,height:180}).getContext('2d');
  const tex=map(c.canvas);tex.generateMipmaps=false;tex.minFilter=T.LinearFilter;
- const geom=grid(751,480,280,60,48,9,(u,v)=>onRay(u,v,5.2));
- world.add(new T.Mesh(geom,new T.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false})));
+ attached(world,tex,751,480,280,60);
  c.scale(3,3);c.beginPath();
  for(const [a,b] of [[6,13],[20,27],[45,55],[64,78],[90,108],[114,133],[139,157],[164,181],[195,208],[215,226],[246,256],[262,266]])c.rect(a,8,b-a,48);
  c.clip();
@@ -127,23 +126,23 @@ export async function makeWorld(){
    const bloom=surface(node,w*.93,w*.9,soft,0xff1839,.37,true);
    bloom.position.set(0,h*.23,.01);bloom.renderOrder=2;
    const rose=new T.PointLight(0xff3246,.38,1.1);rose.position.set(0,base+.37,.32);root.add(rose);
-   jobs.push(t=>{const pulse=.5+.5*Math.sin(t*1.7);bloom.material.opacity=.16+.25*pulse;rose.intensity=.22+.32*pulse});
+   jobs.push(t=>{const pulse=.5+.5*Math.sin(t*1.7);bloom.material.opacity=.10+.13*pulse;rose.intensity=.22+.32*pulse});
   }
   if(id==='lamp'){
-   const mist=Array.from({length:24},()=>{
+   const mist=Array.from({length:42},()=>{
     const p=surface(root,.24,.21,soft,0x6fdcff,.22,true);p.renderOrder=2;return p;
    });
    jobs.push(t=>mist.forEach((p,i)=>{
-    const a=(i/24+t*.34)%1;
-    p.position.set(-w*.48-.12*Math.sin(a*7+t)*a,base+h*.66+a*.87,.01);
-    p.scale.setScalar(.23+a*1.6);p.material.opacity=.16*(1-a);
+    const a=(i/42+t*.23)%1;
+    p.position.set(-w*.48-.13*Math.sin(a*7+t)*a-.09*a,base+h*.66+a*.65,.01);
+    p.scale.setScalar(.23+a*1.6);p.material.opacity=.068*(1-a);
    }));
   }
   if(id==='pinocchio'){
    const thread=new T.Mesh(new T.CylinderGeometry(.003,.003,2.68,6),new T.MeshBasicMaterial({color:0xad9360}));
    thread.position.y=base+h+1.32;root.add(thread);
    const loop=new T.Group();root.add(loop);loop.position.y=base+h;loop.add(node);node.position.y=-h/2;
-   jobs.push(t=>{loop.rotation.z=.034*Math.sin(t*1.9);loop.rotation.y=.095*Math.sin(t*1.52)});
+   jobs.push(t=>{loop.rotation.z=.012*Math.sin(t*1.55);loop.rotation.y=.047*Math.sin(t*1.22)});
   }
  }
  Object.entries(layout).forEach(([id,params],i)=>place(id,params,i));
@@ -153,10 +152,10 @@ export async function makeWorld(){
  const points=new T.BufferGeometry(),pts=[];
  for(let i=0;i<210;i++)pts.push(Math.sin(i*17)*1.22,Math.cos(i*7.18)*1.63,-3-i%19*.084);
  points.setAttribute('position',new T.Float32BufferAttribute(pts,3));
- const motes=new T.Points(points,new T.PointsMaterial({map:soft,color:0xcaeeff,size:.026,transparent:true,opacity:.65,depthWrite:false}));
+ const motes=new T.Points(points,new T.PointsMaterial({map:soft,color:0xcaeeff,size:.016,transparent:true,opacity:.39,depthWrite:false}));
  world.add(motes);jobs.push(t=>{motes.position.x=.18*Math.sin(t*.27);motes.position.y=.16*Math.cos(t*.44)});
  let last=-1;
  return {world,targets,blockers,detail:id=>detailView(originals.get(id)),animate(t){
-  if(t-last<.04)return;last=t;for(const job of jobs)job(t);
+  if(t-last<.024)return;last=t;for(const job of jobs)job(t);
  }};
 }

@@ -38,6 +38,38 @@ export function shell(world,texture){
   `);
  };
  backdrop.renderOrder=-10;world.add(backdrop);
+ world.userData.panorama=backdrop;
+ return backdrop;
+}
+
+// Copy the actual triangles supporting a patch. Interpolating their UVs gives
+// exactly the same projection at every neck position, even across wall corners.
+export function attached(world,texture,x,y,w,h,source=world.userData.panorama){
+ const geo=source.geometry,{position,uv}=geo.attributes;
+ const [left,top,width,height]=source.userData.region??[0,0,1774,887];
+ const coords=[],pixels=[],tri=[[0,0,0],[0,0,0],[0,0,0]];
+ for(let i=0;i<geo.index.count;i+=3){
+  for(let j=0;j<3;j++){
+   const k=geo.index.getX(i+j);
+   tri[j][0]=k;tri[j][1]=(left+uv.getX(k)*width-x)/w;tri[j][2]=1-(top+(1-uv.getY(k))*height-y)/h;
+  }
+  if([1,2].some(a=>tri.every(p=>p[a]<0)||tri.every(p=>p[a]>1)))continue;
+  for(const [k,u,v] of tri){
+   coords.push(position.getX(k),position.getY(k),position.getZ(k));pixels.push(u,v);
+  }
+ }
+ const part=new T.BufferGeometry();
+ part.setAttribute('position',new T.Float32BufferAttribute(coords,3));
+ part.setAttribute('uv',new T.Float32BufferAttribute(pixels,2));
+ const mat=new T.MeshBasicMaterial({map:texture,side:T.DoubleSide,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+ mat.onBeforeCompile=shader=>{
+  shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
+   if(any(lessThan(vMapUv,vec2(0.)))||any(greaterThan(vMapUv,vec2(1.)))) discard;
+   #include <map_fragment>
+  `);
+ };
+ const patch=new T.Mesh(part,mat);patch.renderOrder=-9;world.add(patch);
+ return patch;
 }
 
 // Each cutout writes depth. The picking ray tests the same alpha as the
@@ -56,7 +88,7 @@ export function section(world,blockers,image,range,vertices){
  for(const p of vertices)c.lineTo(...p);
  c.closePath();c.clip();c.drawImage(image,0,0,1774,887);
  const geo=grid(x,y,width,height,Math.ceil(width/7),Math.ceil(height/8),(u,v)=>onRay(u,v,range));
- obstacle(world,blockers,geo,c);
+ const piece=obstacle(world,blockers,geo,c);piece.userData.region=[x,y,width,height];return piece;
 }
 
 export async function gearAtlas(){

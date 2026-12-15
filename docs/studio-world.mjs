@@ -1,6 +1,6 @@
 import * as T from './vendor/three.mjs';
-import {shell,section,grid,onRay} from './workshop-space.mjs?v=tv1';
-import {mount,map,surface,grad} from './workshop-world.mjs?v=tv1';
+import {shell,section,attached} from './workshop-space.mjs?v=orb1';
+import {mount,map,surface,grad} from './workshop-world.mjs?v=orb1';
 import {castTexture,detailView} from './workshop-props.mjs?v=props5';
 
 const scale=Math.PI/887;
@@ -68,29 +68,27 @@ function controlRoom(world,photo){
  // A projected patch shares the background coordinates, leaving bezels fixed.
  const panel=canvas(728,432),c=panel.getContext('2d'),tex=map(panel);
  tex.generateMipmaps=false;tex.minFilter=T.LinearFilter;
- const geom=grid(1250,278,364,216,54,32,(u,v)=>onRay(u,v,5.18));
- const screen=new T.Mesh(geom,new T.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false}));
- world.add(screen);c.setTransform(2,0,0,2,-2500,-556);
- const tvs=[[1283,319,25,18],[1327,312,29,20],[1378,303,47,25],[1455,296,37,21],
-  [1322,347,27,19],[1374,347,63,47],[1460,337,36,23],[1533,323,33,22],
-  [1284,386,21,17],[1329,390,22,17],[1462,381,34,21]];
+ attached(world,tex,1250,278,364,216);c.setTransform(2,0,0,2,-2500,-556);
+ const tvs=[[1283,319,23,19],[1327,312,29,20],[1378,303,47,25],[1455,296,37,21],
+  [1322,347,27,19],[1374,347,64,49],[1460,337,36,23],[1533,323,33,22],
+  [1282,385,25,19],[1329,390,22,17],[1459,381,39,23]];
  let last=-1;
  return t=>{
-  if(t-last<.075)return;last=t;
+  if(t-last<.034)return;last=t;
   c.clearRect(1250,278,364,216);
   for(const [x,y,w,h] of tvs){
    c.save();c.beginPath();c.roundRect(x,y,w,h,3);c.clip();
    c.fillStyle='#9ddfff24';c.fillRect(x,y,w,h);
    c.fillStyle='#06142447';for(let j=y;j<y+h;j+=2)c.fillRect(x,j,w,.6);
-   c.fillStyle='#b8f5ff58';c.fillRect(x,y+((t*15+x)%(h+5))-5,w,5);c.restore();
+   c.fillStyle='#b8f5ff2c';c.fillRect(x,y+((t*15+x)%(h+5))-5,w,5);c.restore();
   }
   for(const x of [1558,1589]){
-   c.save();c.translate(x,392.5);c.beginPath();c.arc(0,0,13.4,0,Math.PI*2);c.clip();
-   c.rotate(t*1.7);c.drawImage(photo,-x,-392.5);c.restore();
+   c.save();c.translate(x,392.5);c.beginPath();c.arc(0,0,14,0,Math.PI*2);c.clip();
+   c.rotate(t*1.22);c.drawImage(photo,-x,-392.5);c.restore();
   }
   for(let i=0;i<17;i++){
    c.fillStyle=i%4?'#5df2ad':'#f8923d';
-   c.fillRect(1288+i*4,435,2,-(1+5*Math.abs(Math.sin(t*5+i*.47)*Math.cos(i+t*2))));
+   c.fillRect(1288+i*4,435,2,-(1+5*Math.abs(Math.sin(t*3+i*.47)*Math.cos(i+t*2))));
   }
   tex.needsUpdate=true;
  };
@@ -149,7 +147,7 @@ export async function makeWorld(){
   if(id==='camera'){
    const tally=surface(anchor,w*.16,w*.15,soft,0xff2311,.9,true);tally.renderOrder=2;
    tally.position.set(0,h*.91,.01);
-   jobs.push(t=>{tally.material.opacity=.35+.44*Math.sin(t*2.7)});
+   jobs.push(t=>{tally.material.opacity=.34+.26*Math.sin(t*2.7)});
   }
  }
  for(const entry of Object.entries(layout))place(...entry);
@@ -157,7 +155,7 @@ export async function makeWorld(){
  place('case',[585,584,98,3.09],true);
  for(const [u,v] of [[733,281],[884,272],[1037,281],[550,356],[1728,332],[60,337]]){
   const halo=mount(world,surface(world,2.3,2.3,soft,0xff8a30,.24,true),u,v,5.3);
-  jobs.push(t=>{halo.material.opacity=.22+.055*Math.sin(t*2+u)+.018*Math.cos(t*7)});
+  jobs.push(t=>{halo.material.opacity=.17+.02*Math.sin(t*1.35+u)+.008*Math.cos(t*5)});
  }
  const dust=new T.BufferGeometry(),pts=[];
  for(let i=0;i<240;i++)pts.push(Math.random()*8-4,Math.random()*4-1.4,-3.3-Math.random()*2);

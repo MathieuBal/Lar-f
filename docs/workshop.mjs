@@ -1,6 +1,6 @@
 import * as T from './vendor/three.mjs';
 
-import {panoramas} from './rooms.mjs?v=mus1';
+import {panoramas} from './rooms.mjs?v=orb1';
 
 function releaseRoom({world}){
  const resources=new Set();
@@ -25,6 +25,7 @@ export function createWorkshop({status,inspectItem}){
  const camera=new T.PerspectiveCamera(65,1,.05,30),ray=new T.Raycaster();
  const motion=matchMedia('(prefers-reduced-motion: reduce)');
  const clamp=T.MathUtils.clamp;
+ const initialPitch=id=>id==='space' ? .105 : -.12;
  const defaultZoom=()=>view.clientWidth<view.clientHeight*.6?.66:.81;
  let run=false,frame=0,last=0,t=0,yaw=0,pitch=-.12,zoom=defaultZoom(),show=false,paused=motion.matches;
  const touches=new Map();
@@ -48,14 +49,14 @@ export function createWorkshop({status,inspectItem}){
   refs=list;solids=[...targets,...bundle.blockers];
   pins.replaceChildren();
   if(roomId!==id){
-   yaw=0;pitch=-.12;zoom=defaultZoom();show=false;toggle.setAttribute('aria-pressed','false');
+   yaw=0;pitch=initialPitch(id);zoom=defaultZoom();show=false;toggle.setAttribute('aria-pressed','false');
   }
   roomId=id;
   markers=targets.map(target=>{
    const id=target.userData.id,ref=refs.find(r=>r.id===id);
    const pin=document.createElement('button');pin.dataset.clue=id;pin.hidden=true;
    const dot=document.createElement('span');pin.append(dot);pins.append(pin);
-   const labels={totoro:'Hibou gris coiffé d’une feuille',freddy:'Ours en peluche, haut-de-forme et pizza',yoshi:'Œuf à pois verts et queue de dinosaure',spyro:'Œuf violet à cornes',kirby:'Boule rose sur un socle étoilé',crash:'Caisse marquée et fruits',dq:'Goutte bleue en verre',among:'Casque spatial rouge',pac:'Disque jaune et pastilles',muppet:'Banjo et grenouille sur une petite scène',got:'Trône hérissé de lames',mask:'Chapeau noir, respirateur et cristaux bleus',minion:'Lunettes de protection et salopette',bb8:'Sphère mécanique orange',walle:'Botte avec une jeune pousse et extincteur'};
+   const labels={kerbal:'Casque vert et fusée',astro:'Casque doré et sac à modules colorés',totoro:'Hibou gris coiffé d’une feuille',freddy:'Ours en peluche, haut-de-forme et pizza',yoshi:'Œuf à pois verts et queue de dinosaure',spyro:'Œuf violet à cornes',kirby:'Boule rose sur un socle étoilé',crash:'Caisse marquée et fruits',dq:'Goutte bleue en verre',among:'Casque spatial rouge',pac:'Disque jaune et pastilles',muppet:'Banjo et grenouille sur une petite scène',got:'Trône hérissé de lames',mask:'Chapeau noir, respirateur et cristaux bleus',minion:'Lunettes de protection et salopette',bb8:'Sphère mécanique orange',walle:'Botte avec une jeune pousse et extincteur'};
    pin.setAttribute('aria-label','Examiner '+(labels[id]||ref.label));
    pin.onclick=()=>inspectItem(ref);
    return {pin,target,ref,dot};
@@ -86,7 +87,7 @@ export function createWorkshop({status,inspectItem}){
   $('direction').style.backgroundPositionX=(-yaw*180/Math.PI*2)+'px';
   for(const {pin,target} of markers){
    if(!show){pin.hidden=true;continue;}
-   target.getWorldPosition(position).project(camera);
+   target.localToWorld(position.set(0,target.userData.pickY??0,0)).project(camera);
    pin.hidden=position.z>1||position.z<0||Math.abs(position.x)>1||Math.abs(position.y)>1;
    pin.style.left=(position.x+1)*50+'%';pin.style.top=(1-position.y)*50+'%';
   }
@@ -118,7 +119,7 @@ export function createWorkshop({status,inspectItem}){
   let best=null,limit=21;
   for(const marker of markers){
    const {target}=marker;
-   target.getWorldPosition(position).project(camera);
+   target.localToWorld(position.set(0,target.userData.pickY??0,0)).project(camera);
    if(position.z<0||position.z>1)continue;
    const distance=Math.hypot((position.x+1)*r.width/2+r.left-x,(1-position.y)*r.height/2+r.top-y);
    if(distance<limit){limit=distance;best=marker;}
@@ -161,7 +162,7 @@ export function createWorkshop({status,inspectItem}){
  // Chromium sometimes suppresses click immediately after a swipe.
  // Recentring is idempotent and can also respond directly to touch release.
  const home=$('home3d');
- home.onclick=()=>aim(0,-.12,defaultZoom());
+ home.onclick=()=>aim(0,initialPitch(roomId),defaultZoom());
  home.onpointerup=e=>{
   if(e.pointerType==='touch'&&document.elementFromPoint(e.clientX,e.clientY)===home)home.onclick();
  };

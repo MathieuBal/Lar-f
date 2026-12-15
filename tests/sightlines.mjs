@@ -1,5 +1,6 @@
 import {createRequire} from 'node:module';
 import assert from 'node:assert/strict';
+import {isRoom} from '../docs/rooms.mjs';
 import {SCENES} from '../docs/scene-layout.mjs';
 const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE||'playwright');
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM||undefined,
@@ -8,7 +9,7 @@ const url=process.env.LAREF_URL||'http://localhost:8147/docs/';
 try{
  const page=await browser.newPage({reducedMotion:'reduce'});
  await page.goto(url);
- for(const room of SCENES.slice(0,4)){
+ for(const room of SCENES.filter(isRoom)){
  const rows=await page.evaluate(async id=>{
   const T=await import('./vendor/three.mjs');
   const {makeWorld}=await import('./'+(id==='garage'?'workshop':id)+'-world.mjs');

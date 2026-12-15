@@ -1,5 +1,6 @@
 import {createRequire} from 'node:module';
 import assert from 'node:assert/strict';
+import {isRoom} from '../docs/rooms.mjs';
 import {SCENES} from '../docs/scene-layout.mjs';
 const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE||'playwright');
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM||undefined,
@@ -72,20 +73,29 @@ try{
  await page.locator('#next').tap();
  assert.equal(await page.locator('#found3d').textContent(),'1 / 14');
  await page.locator('#swap3d').tap();
+ await page.waitForSelector('[data-clue=lumiere]',{state:'attached'});
+ assert.equal(await page.locator('[data-clue]').count(),14);
+ await page.touchscreen.tap(195,401);
+ await page.locator('#inspect[open]').waitFor();
+ assert.equal(await page.locator('#inspect').getAttribute('data-reference'),'lumiere');
+ await page.locator('#answer').fill('La Belle et la Bête');await page.locator('#answer').press('Enter');
+ await page.locator('#next').tap();
+ assert.equal(await page.locator('#found3d').textContent(),'1 / 14');
+ await page.locator('#swap3d').tap();
  await page.waitForSelector('[data-clue=mask]',{state:'attached'});
  assert.equal(await page.locator('#found3d').textContent(),'2 / 17');
  await page.locator('#leave').tap();
- assert.equal(await page.locator('#score').textContent(),'05');
+ assert.equal(await page.locator('#score').textContent(),'06');
  console.log('Breaking Bad, mobile drag, pause, ray pick, score and exit OK');
  await page.close();
- for(const room of SCENES.slice(0,4)){
+ for(const room of SCENES.filter(isRoom)){
  const p=await browser.newPage({viewport:{width:960,height:590},reducedMotion:'reduce'});
  p.on('pageerror',e=>errors.push(e.message));
- await p.goto(url);await p.locator(room.id==='garage'?'.visit':'#scene-tab-'+room.id+'-3d').click();
+ await p.goto(url);await p.locator(room.id==='garage'?'.visit':'#scene-tab-'+room.id).click();
  await p.waitForSelector('#pins button',{state:'attached'});
  await p.locator('#pins3d').click();
  const seen=new Set();
- const twoRows=['arcade','diner'].includes(room.id);
+ const twoRows=['arcade','diner','museum'].includes(room.id);
  await p.keyboard.press(twoRows?'ArrowDown':'ArrowUp');
  for(let i=0;i<(twoRows?17:9);i++){
   if(i===8&&twoRows)for(let j=0;j<3;j++)await p.keyboard.press('ArrowUp');

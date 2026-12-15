@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
+import {isBoard} from '../docs/rooms.mjs';
 import {SCENES} from '../docs/scene-layout.mjs';
 const require=createRequire(import.meta.url);
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
@@ -22,7 +23,7 @@ try{
   page.on('pageerror',err=>errors.push(err.message));
   await page.goto(url);await ready(page);
   let count=0;
-  for(const s of SCENES.slice(1)){
+  for(const s of SCENES.filter(isBoard)){
    if(config.hasTouch){await page.locator('#nav-scenes').tap();await page.locator('#picker-scene-'+s.id).tap();}
    else await page.locator('#scene-tab-'+s.id).click();
    await ready(page);
@@ -45,7 +46,7 @@ try{
     count++;
    }
   }
-  console.log(config.viewport.width+'px: '+count+' actual '+(config.hasTouch?'touches':'clicks')+' opened the correct clue across '+(SCENES.length-1)+' boards');
+  console.log(config.viewport.width+'px: '+count+' actual '+(config.hasTouch?'touches':'clicks')+' opened the correct clue across '+(SCENES.filter(isBoard).length)+' boards');
   if(config.viewport.width===390){
    await page.locator('#nav-scenes').tap();await page.locator('#picker-scene-crime-cold-cases').tap();
    await ready(page);
@@ -64,7 +65,7 @@ try{
  // Loading failure is recoverable without dismissing or reselecting a board.
  const page=await browser.newPage();
  let first=true;
- await page.route('**/art/studio-night.webp',route=>{
+ await page.route('**/art/relay-night.webp',route=>{
   if(first){first=false;return route.abort();}
   return route.continue();
  });

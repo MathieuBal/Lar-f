@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
+import {isBoard} from '../docs/rooms.mjs';
 import {SCENES} from '../docs/scene-layout.mjs';
 const require=createRequire(import.meta.url);
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
@@ -15,8 +16,8 @@ try{
  const mobile=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
  mobile.on('pageerror',err=>errors.push(err.message));
  await mobile.goto(url);await ready(mobile);
- await mobile.waitForSelector('[data-prop="friends"]');
- await mobile.locator('#prop-friends').tap();
+ await mobile.waitForSelector('[data-prop="trek"]');
+ await mobile.locator('#prop-trek').tap();
  const box=await mobile.locator('#inspect-art').boundingBox();
  const client=await mobile.context().newCDPSession(mobile);
  const touch=(type,dx=0,dy=0)=>client.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x:box.x+box.width/2+dx,y:box.y+box.height/2+dy}]});
@@ -35,7 +36,7 @@ try{
  const desktop=await browser.newPage({viewport:{width:1280,height:940}});
  desktop.on('pageerror',err=>errors.push(err.message));
  await desktop.goto(url);await ready(desktop);
- for(const scene of SCENES.slice(1)){
+ for(const scene of SCENES.filter(isBoard)){
   await desktop.locator('#scene-tab-'+scene.id).click();await ready(desktop);
   await desktop.waitForFunction(n=>document.querySelectorAll('[data-prop]').length===n,Object.keys(scene.placements).length);
   await desktop.mouse.move(944,524);
@@ -50,7 +51,7 @@ try{
  // Loading failure is recoverable without dismissing or reselecting a board.
  const page=await browser.newPage();
  let first=true;
- await page.route('**/art/studio-night.webp',route=>{
+ await page.route('**/art/relay-night.webp',route=>{
   if(first){first=false;return route.abort();}
   return route.continue();
  });

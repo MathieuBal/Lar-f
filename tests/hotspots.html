@@ -1,4 +1,5 @@
 <!doctype html><meta charset=utf-8><title>LaRéf QA</title><style>body{margin:0}iframe{border:0;display:block}</style><pre id=report>Starting</pre><script type=module>
+import {isBoard} from '../docs/rooms.mjs';
 import {SCENES} from '../docs/scene-layout.mjs';
 let n=0, lines=[];
 const out=document.querySelector('#report');
@@ -13,7 +14,7 @@ try{
   const initialScene=$('room-title').textContent;
   let count=0;
   let passes=[];
-  for(const s of SCENES.slice(1)){
+  for(const s of SCENES.filter(isBoard)){
    $('scene-tab-'+s.id).click();
    for(let i=0;$('racks').inert&&i<200;i++)await tick(25);
    check(!$('racks').inert&&$('scene-image').naturalWidth>0,'failed to load '+s.id);
@@ -37,10 +38,10 @@ try{
     }
    }
    passes.push(s.id);
-   out.textContent=lines.join('\n')+'\n'+width+' px: '+passes.length+'/'+(SCENES.length-1)+' tableaux…';
+   out.textContent=lines.join('\n')+'\n'+width+' px: '+passes.length+'/'+(SCENES.filter(isBoard).length)+' tableaux…';
   }
   n+=count;
-  msg(width+' px: '+count+' zones vérifiées · '+(SCENES.length-1)+' tableaux');
+  msg(width+' px: '+count+' zones vérifiées · '+(SCENES.filter(isBoard).length)+' tableaux');
   // Restore previously-open scene in this isolated test browsing origin.
   [...d.querySelectorAll('#scene-switcher button')].find(x=>x.querySelector('.room-tab-label').textContent===initialScene)?.click();
   frame.remove();

@@ -1,3 +1,4 @@
+import {panoramas,isRoom,isBoard} from './rooms.mjs?v=mus1';
 import {isolatedDetail} from './objects.mjs';
 import {inspectorControls} from './inspect.mjs';
 import {atmosphere} from './atmosphere.mjs?v=2';
@@ -10,17 +11,9 @@ const storage=(()=>{try{return window.localStorage}catch{return null}})();
 const labels={film:'Film',jeu:'Jeu vidéo',serie:'Série'};
 let state=loadState(storage), current=null, from=null, dirty=false;
 const savedScene=(()=>{try{return storage?.getItem('labz:garage:scene')}catch{return null}})();
-const panoramas={
- garage:['Garage','workshop'],
- studio:['Studio TV','studio-room'],
- arcade:['Arcade','arc360-room'],
- diner:['Diner','diner360-room']
-};
-const rooms=SCENES.filter(s=>Object.hasOwn(panoramas,s.id));
-const roomKey=s=>s.id==='garage'?s.id:s.id+'-3d';
+const rooms=SCENES.filter(isRoom);
 const nextRoom=room=>rooms[(rooms.indexOf(room)+1)%rooms.length];
-const studio=rooms.find(s=>s.id==='studio');
-let immersive=null,scene=SCENES.find(s=>s.id===savedScene&&s.id!=='garage')??studio;
+let immersive=null,scene=SCENES.find(s=>s.id===savedScene&&isBoard(s))??SCENES.find(isBoard);
 const refsFor=s=>REFERENCES.filter(r=>Object.hasOwn(s.placements,r.id));
 function el(tag,cl,content){const node=document.createElement(tag);if(cl)node.className=cl;if(content!==undefined)node.textContent=content;return node;}
 function detail(ref){
@@ -106,10 +99,6 @@ function renderScore(){
  $('room-count').textContent=room.found+'/'+room.total+' trouvées'+(room.revealed?' · '+room.revealed+' révélée'+(room.revealed>1?'s':''):'');
  for(const s of SCENES){
   const tally=getScore(state,refsFor(s));
-  if(rooms.includes(s)&&s.id!=='garage'){
-   $('scene-count-'+roomKey(s)).textContent=tally.found+'/'+tally.total;
-   $('picker-count-'+roomKey(s)).textContent=tally.found+'/'+tally.total+' trouvées';
-  }
   $('scene-count-'+s.id).textContent=tally.found+'/'+tally.total;
   $('scene-tab-'+s.id).setAttribute('aria-pressed',String(s===scene));
   $('picker-count-'+s.id).textContent=tally.found+'/'+tally.total+' trouvées';
@@ -189,16 +178,15 @@ $('zoom-out').onclick=()=>setZoom(zoom-1);
 $('zoom-in').onclick=()=>setZoom(zoom+1);
 $('zoom-fit').onclick=()=>setZoom(0);
 function makeSwitcher(){
- const entries=[...rooms.map(s=>[s,true]),...SCENES.filter(s=>s.id!=='garage').map(s=>[s,false])];
- for(const [s,spatial] of entries){
-  const key=spatial?roomKey(s):s.id;
+ for(const s of SCENES){
+  const spatial=isRoom(s),key=s.id;
   const title=s.title+(spatial?' · 3D':'');
-  const select=()=>{if(spatial)location.hash=s.id+'-3d';else openScene(s)};
+  const select=()=>openScene(s);
   const b=el('button','room-tab'); b.type='button'; b.id='scene-tab-'+key;b.setAttribute('aria-controls',spatial?'workshop':'atelier');
   const label=el('span','room-tab-label',title), count=el('span','room-tab-count');count.id='scene-count-'+key;
   b.append(label,count);b.onclick=select;$('scene-switcher').append(b);
   const card=el('button','picker-item');card.type='button';card.id='picker-scene-'+key;
-  const pic=el('img');pic.alt='';pic.loading='lazy';pic.decoding='async';pic.dataset.src=spatial?'./art/'+panoramas[s.id][1]+'.webp':s.image;
+  const pic=el('img');pic.alt='';pic.loading='lazy';pic.decoding='async';pic.dataset.src=spatial?'./art/'+panoramas[s.id].image+'.webp':s.image;
   const cardLabel=el('span','picker-item-title',title);
   const cardCount=el('span','picker-item-count');cardCount.id='picker-count-'+key;
   card.append(pic);
@@ -220,7 +208,7 @@ function makeSwitcher(){
  for(const s of [...SCENES].reverse()){
   if(s.fresh)$('picker-grid').prepend($('picker-scene-'+s.id));
  }
- $('picker-grid').prepend(...rooms.map(s=>$('picker-scene-'+roomKey(s))));
+ $('picker-grid').prepend(...rooms.map(s=>$('picker-scene-'+s.id)));
 }
 function loadPickerPhoto(pic) {
  if(!pic?.dataset.src)return;
@@ -247,7 +235,7 @@ function showPicker(){
 
 let sceneLoad=0;
 function openScene(target){
- if(target.id==='garage'){location.hash='garage-3d';return}
+ if(isRoom(target)){location.hash=target.id+'-3d';return}
  const seq=++sceneLoad;
  animateScene(null);
  scene=target;
@@ -409,15 +397,15 @@ async function route(){
  $('garage').inert=!!target;document.querySelector('.app-dock').inert=!!target;
  if(!target){openScene(scene);$('open-3d').focus({preventScroll:true});return}
  animateScene(null);
- $('room3d').textContent=target.title.length>12?panoramas[target.id][0]:target.title;
- $('swap3d').textContent=panoramas[nextRoom(target).id][0];
+ $('room3d').textContent=target.title.length>12?panoramas[target.id].name:target.title;
+ $('swap3d').textContent=panoramas[nextRoom(target).id].name;
  workshop.setAttribute('aria-label','Scène 3D · '+target.title);
  $('look').setAttribute('aria-label',target.title+' à 360 degrés. Fais glisser ou utilise les flèches pour regarder autour de toi.');
  $('look').style.opacity=0;
  help3d.hidden=false;help3d.textContent='Ouverture de la scène…';
  score3d();$('leave').focus();
  try{
-  const m=await import('./workshop.mjs?v=din1');
+  const m=await import('./workshop.mjs?v=mus1');
   if(seq!==serial)return;
   visit??=m.createWorkshop({
    status:id=>getRecord(state,id).status,
@@ -432,5 +420,6 @@ async function route(){
  }
 }
 window.addEventListener('hashchange',route);
-if(savedScene==='garage'&&!location.hash)history.replaceState(null,'','#garage-3d');
+const legacy=rooms.find(s=>location.hash==='#'+s.id||(!location.hash&&savedScene===s.id));
+if(legacy)history.replaceState(null,'','#'+legacy.id+'-3d');
 route();

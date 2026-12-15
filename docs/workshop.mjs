@@ -1,11 +1,20 @@
 import * as T from './vendor/three.mjs';
 
-const worlds={
- garage:()=>import('./workshop-world.mjs?v=tv1'),
- studio:()=>import('./studio-world.mjs?v=tv1'),
- arcade:()=>import('./arcade-world.mjs?v=arc1'),
- diner:()=>import('./diner-world.mjs?v=din1')
-};
+import {panoramas} from './rooms.mjs?v=mus1';
+
+function releaseRoom({world}){
+ const resources=new Set();
+ world.traverse(node=>{
+  if(node.geometry)resources.add(node.geometry);
+  if(!node.material)return;
+  for(const mat of [node.material].flat()){
+   resources.add(mat);
+   for(const value of Object.values(mat))if(value?.isTexture)resources.add(value);
+  }
+ });
+ if(world.environment)resources.add(world.environment);
+ for(const resource of resources)resource.dispose();
+}
 
 export function createWorkshop({status,inspectItem}){
  const $=id=>document.getElementById(id);
@@ -23,11 +32,18 @@ export function createWorkshop({status,inspectItem}){
  async function openRoom(id,list){
   const token=++loadToken;
   if(!cache.has(id)){
-   const src=worlds[id]();
-   cache.set(id,src.then(m=>m.makeWorld()).catch(e=>{cache.delete(id);throw e}));
+   const pending=panoramas[id].load().then(m=>m.makeWorld());
+   cache.set(id,pending);
+   pending.catch(()=>{if(cache.get(id)===pending)cache.delete(id)});
   }
   const bundle=await cache.get(id);
   if(token!==loadToken)return;
+  // Keep the active room only. Decoded atlases and GPU resources add up on phones.
+  for(const [key,pending] of cache){
+   if(key===id)continue;
+   cache.delete(key);
+   pending.then(releaseRoom,()=>{});
+  }
   ({world,targets,animate,detail}=bundle);
   refs=list;solids=[...targets,...bundle.blockers];
   pins.replaceChildren();
@@ -39,7 +55,7 @@ export function createWorkshop({status,inspectItem}){
    const id=target.userData.id,ref=refs.find(r=>r.id===id);
    const pin=document.createElement('button');pin.dataset.clue=id;pin.hidden=true;
    const dot=document.createElement('span');pin.append(dot);pins.append(pin);
-   const labels={freddy:'Ours en peluche, haut-de-forme et pizza',yoshi:'Œuf à pois verts et queue de dinosaure',spyro:'Œuf violet à cornes',kirby:'Boule rose sur un socle étoilé',crash:'Caisse marquée et fruits',dq:'Goutte bleue en verre',among:'Casque spatial rouge',pac:'Disque jaune et pastilles',muppet:'Banjo et grenouille sur une petite scène',got:'Trône hérissé de lames',mask:'Chapeau noir, respirateur et cristaux bleus',minion:'Lunettes de protection et salopette',bb8:'Sphère mécanique orange',walle:'Botte avec une jeune pousse et extincteur'};
+   const labels={totoro:'Hibou gris coiffé d’une feuille',freddy:'Ours en peluche, haut-de-forme et pizza',yoshi:'Œuf à pois verts et queue de dinosaure',spyro:'Œuf violet à cornes',kirby:'Boule rose sur un socle étoilé',crash:'Caisse marquée et fruits',dq:'Goutte bleue en verre',among:'Casque spatial rouge',pac:'Disque jaune et pastilles',muppet:'Banjo et grenouille sur une petite scène',got:'Trône hérissé de lames',mask:'Chapeau noir, respirateur et cristaux bleus',minion:'Lunettes de protection et salopette',bb8:'Sphère mécanique orange',walle:'Botte avec une jeune pousse et extincteur'};
    pin.setAttribute('aria-label','Examiner '+(labels[id]||ref.label));
    pin.onclick=()=>inspectItem(ref);
    return {pin,target,ref,dot};
@@ -92,6 +108,7 @@ export function createWorkshop({status,inspectItem}){
   ray.setFromCamera({x:(x-r.left)/r.width*2-1,y:1-(y-r.top)/r.height*2},camera);
   for(const {object,uv} of ray.intersectObjects(solids,false)){
    const {alpha,id}=object.userData;
+   if(!alpha)return;
    const a=Math.floor(uv.x*alpha.width),b=Math.floor((1-uv.y)*alpha.height);
    if(alpha.data[(b*alpha.width+a)*4+3]>(id?35:119)){if(id)inspectItem(refs.find(ref=>ref.id===id));return;}
   }

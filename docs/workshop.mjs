@@ -16,7 +16,7 @@ export function createWorkshop({status,inspectItem}){
  async function openRoom(id,list){
   const token=++loadToken;
   if(!cache.has(id)){
-   const src=id==='studio'?import('./studio-world.mjs?v=tv1'):import('./workshop-world.mjs?v=tv1');
+   const src=id==='arcade'?import('./arcade-world.mjs?v=arc1'):id==='studio'?import('./studio-world.mjs?v=tv1'):import('./workshop-world.mjs?v=tv1');
    cache.set(id,src.then(m=>m.makeWorld()).catch(e=>{cache.delete(id);throw e}));
   }
   const bundle=await cache.get(id);
@@ -32,7 +32,7 @@ export function createWorkshop({status,inspectItem}){
    const id=target.userData.id,ref=refs.find(r=>r.id===id);
    const pin=document.createElement('button');pin.dataset.clue=id;pin.hidden=true;
    const dot=document.createElement('span');pin.append(dot);pins.append(pin);
-   const labels={muppet:'Banjo et grenouille sur une petite scène',got:'Trône hérissé de lames',mask:'Chapeau noir, respirateur et cristaux bleus',minion:'Lunettes de protection et salopette',bb8:'Sphère mécanique orange',walle:'Botte avec une jeune pousse et extincteur'};
+   const labels={spyro:'Œuf violet à cornes',kirby:'Boule rose sur un socle étoilé',crash:'Caisse marquée et fruits',dq:'Goutte bleue en verre',among:'Casque spatial rouge',pac:'Disque jaune et pastilles',muppet:'Banjo et grenouille sur une petite scène',got:'Trône hérissé de lames',mask:'Chapeau noir, respirateur et cristaux bleus',minion:'Lunettes de protection et salopette',bb8:'Sphère mécanique orange',walle:'Botte avec une jeune pousse et extincteur'};
    pin.setAttribute('aria-label','Examiner '+(labels[id]||ref.label));
    pin.onclick=()=>inspectItem(ref);
    return {pin,target,ref,dot};

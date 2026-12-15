@@ -1,3 +1,4 @@
+import {clueSheet,frames3d} from './clue-sheet.mjs';
 import * as T from './vendor/three.mjs';
 import {shell,section,attached} from './workshop-space.mjs?v=orb1';
 import {mount,map,surface,grad} from './workshop-world.mjs?v=orb1';
@@ -6,18 +7,18 @@ import {castTexture,detailView} from './workshop-props.mjs?v=props5';
 const scale=Math.PI/887;
 const frames={
  friends:[0,8,157,493,297],himym:[0,557,56,422,432],got:[0,1113,3,342,488],
- peaks:[0,15,664,478,286],hannah:[0,556,514,403,492],wed:[0,1073,515,406,503],
- queens:[1,23,92,472,337],office:[1,510,84,491,358],b99:[1,1004,100,510,324],
+ peaks:[0,15,664,478,286],hannah:[0,556,514,403,492],wed:[3,...frames3d.wed],
+ queens:[1,23,92,472,337],office:[1,510,84,491,358],b99:[3,...frames3d.b99],
  xfiles:[1,83,526,353,444],spong:[1,514,549,488,409],sever:[1,1039,541,470,410],
- bear:[2,3,1,514,498],muppet:[2,563,4,393,483],perry:[2,1006,32,522,410],
+ bear:[3,...frames3d.bear],muppet:[3,...frames3d.muppet],perry:[3,...frames3d.perry],
  rick:[2,37,523,437,480],camera:[2,544,496,387,520],case:[2,1017,550,512,447]
 };
 // Longitude, contact point, angular width and horizontal distance in metres.
 const layout={
- friends:[883,497,192,5.45],got:[696,491,69,5.8],himym:[1045,493,77,5.5],
- peaks:[766,547,55,3.8],muppet:[585,518,55,3.06],
- hannah:[447,525,79,4.8],wed:[332,546,77,3.91],
- queens:[245,467,45,4.65],bear:[298,463,38,4.63],perry:[390,485,46,4.51],
+ friends:[883,497,192,5.45],got:[522,546,64,3.54],himym:[1430,451,49,4.52],
+ peaks:[766,547,55,3.8],muppet:[585,518,62,3.06],
+ hannah:[438,533,74,4.8],wed:[333,546,83,3.91],
+ queens:[245,467,45,4.65],bear:[301,463,45,4.63],perry:[377,398,41,4.85],
  xfiles:[113,364,63,5.8],b99:[28,501,47,3.93],
  spong:[1645,476,61,4.36],sever:[1225,442,56,4.61],
  office:[1340,449,35,4.58],rick:[1496,449,33,4.54]
@@ -117,7 +118,7 @@ function setFurniture(world,soft){
  world.add(new T.HemisphereLight(0xffdaba,0x785344,1.2));
 }
 export async function makeWorld(){
- const [photo,...sheets]=await Promise.all(['room','stage','desk','cases'].map(image));
+ const [photo,...sheets]=await Promise.all([...['room','stage','desk','cases'].map(image),clueSheet('tv')]);
  const world=new T.Scene(),targets=[],blockers=[],originals=new Map(),jobs=[],soft=grad();
  const texture=map(photo);shell(world,texture);
  const env=texture.clone();env.mapping=T.EquirectangularReflectionMapping;world.environment=env;

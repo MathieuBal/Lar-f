@@ -1,3 +1,4 @@
+import {clueSheet,frames3d} from './clue-sheet.mjs';
 import * as T from './vendor/three.mjs';
 import {shell,section,attached} from './workshop-space.mjs?v=orb1';
 import {mount,map,surface,grad} from './workshop-world.mjs?v=orb1';
@@ -8,8 +9,8 @@ const frames={
  woody:[0,3,62,509,406],balloons:[0,537,4,462,506],monstres:[0,1070,9,457,488],
  cars:[0,2,619,509,341],nemo:[0,515,568,503,409],emotions:[0,1028,580,506,377],
  coco:[1,39,1,434,504],kiki:[1,573,0,399,498],howl:[1,1086,1,401,502],
- iceage:[1,4,555,475,432],shrek:[1,514,547,491,448],po:[1,1029,534,504,490],
- stitch:[2,4,24,503,455],baymax:[2,518,60,499,391],house:[2,1057,2,436,480],
+ iceage:[1,4,555,475,432],shrek:[3,...frames3d.shrek],po:[1,1029,534,504,490],
+ stitch:[3,...frames3d.stitch],baymax:[3,...frames3d.baymax],house:[2,1057,2,436,480],
  trunk:[2,8,616,516,343],stool:[2,576,530,385,478],camera:[2,1141,512,287,493]
 };
 // Contact points on the desk, toy bench, armchair and travel trunks.
@@ -103,7 +104,7 @@ function mechanism(id,art,tex,jobs){
  });
 }
 export async function makeWorld(){
- const [photo,...sheets]=await Promise.all(['room','toys','tales','cinema'].map(load));
+ const [photo,...sheets]=await Promise.all([...['room','toys','tales','cinema'].map(load),clueSheet('tales')]);
  const world=new T.Scene(),targets=[],blockers=[],originals=new Map(),jobs=[],soft=grad();
  shell(world,map(photo));sky(world,jobs);
  const cut=(d,p)=>section(world,blockers,photo,d,p);

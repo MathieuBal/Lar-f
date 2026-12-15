@@ -13,6 +13,8 @@ try{
  page.setDefaultTimeout(30000);
  await page.goto(url);
  await page.locator('#open-3d').tap();
+ assert.equal(await page.locator('.picker-item:visible').count(),SCENES.filter(isRoom).length);
+ await page.tap('#picker-scene-garage');
  await page.waitForSelector('#pins button',{state:'attached'});
  await page.locator('#pause3d').tap();
  assert.equal(await page.locator('#pause3d').getAttribute('aria-pressed'),'false');
@@ -45,7 +47,7 @@ try{
  await page.locator('#answer').fill('Breaking Bad');await page.locator('#answer').press('Enter');
  await page.locator('#next').tap();
  assert.equal(await page.locator('#found3d').textContent(),'2 / 17');
- await page.locator('#swap3d').tap();
+ await page.tap('#swap3d');await page.tap('#picker-scene-studio');
  await page.waitForSelector('[data-clue=friends]',{state:'attached'});
  assert.equal(await page.locator('[data-clue]').count(),16);
  await page.touchscreen.tap(195,425);
@@ -54,7 +56,7 @@ try{
  await page.locator('#answer').fill('Friends');await page.locator('#answer').press('Enter');
  await page.locator('#next').tap();
  assert.equal(await page.locator('#found3d').textContent(),'1 / 16');
- await page.locator('#swap3d').tap();
+ await page.tap('#swap3d');await page.tap('#picker-scene-arcade');
  await page.waitForSelector('[data-clue=tetris]',{state:'attached'});
  assert.equal(await page.locator('[data-clue]').count(),17);
  await page.touchscreen.tap(195,350);
@@ -63,7 +65,7 @@ try{
  await page.locator('#answer').fill('Tetris');await page.locator('#answer').press('Enter');
  await page.locator('#next').tap();
  assert.equal(await page.locator('#found3d').textContent(),'1 / 17');
- await page.locator('#swap3d').tap();
+ await page.tap('#swap3d');await page.tap('#picker-scene-diner');
  await page.waitForSelector('[data-clue=pulp]',{state:'attached'});
  assert.equal(await page.locator('[data-clue]').count(),14);
  await page.touchscreen.tap(195,422);
@@ -72,7 +74,7 @@ try{
  await page.locator('#answer').fill('Pulp Fiction');await page.locator('#answer').press('Enter');
  await page.locator('#next').tap();
  assert.equal(await page.locator('#found3d').textContent(),'1 / 14');
- await page.locator('#swap3d').tap();
+ await page.tap('#swap3d');await page.tap('#picker-scene-museum');
  await page.waitForSelector('[data-clue=lumiere]',{state:'attached'});
  assert.equal(await page.locator('[data-clue]').count(),14);
  await page.touchscreen.tap(195,401);
@@ -81,7 +83,7 @@ try{
  await page.locator('#answer').fill('La Belle et la Bête');await page.locator('#answer').press('Enter');
  await page.locator('#next').tap();
  assert.equal(await page.locator('#found3d').textContent(),'1 / 14');
- await page.locator('#swap3d').tap();
+ await page.tap('#swap3d');await page.tap('#picker-scene-space');
  await page.waitForSelector('[data-clue=hal]',{state:'attached'});
  assert.equal(await page.locator('[data-clue]').count(),14);
  await page.touchscreen.tap(195,485);
@@ -90,7 +92,7 @@ try{
  await page.locator('#answer').fill('2001');await page.locator('#answer').press('Enter');
  await page.locator('#next').tap();
  assert.equal(await page.locator('#found3d').textContent(),'1 / 14');
- await page.locator('#swap3d').tap();
+ await page.tap('#swap3d');await page.tap('#picker-scene-attic');
  await page.waitForSelector('[data-clue=up]',{state:'attached'});
  assert.equal(await page.locator('[data-clue]').count(),14);
  await page.touchscreen.tap(195,435);
@@ -99,7 +101,7 @@ try{
  await page.locator('#answer').fill('Là-haut');await page.locator('#answer').press('Enter');
  await page.locator('#next').tap();
  assert.equal(await page.locator('#found3d').textContent(),'1 / 14');
- await page.locator('#swap3d').tap();
+ await page.tap('#swap3d');await page.tap('#picker-scene-garage');
  await page.waitForSelector('[data-clue=mask]',{state:'attached'});
  assert.equal(await page.locator('#found3d').textContent(),'2 / 17');
  await page.locator('#leave').tap();
@@ -109,7 +111,7 @@ try{
  for(const room of SCENES.filter(isRoom)){
  const p=await browser.newPage({viewport:{width:960,height:590},reducedMotion:'reduce'});
  p.on('pageerror',e=>errors.push(e.message));
- await p.goto(url);await p.locator(room.id==='garage'?'.visit':'#scene-tab-'+room.id).click();
+ await p.goto(url);await p.click('.visit');await p.click('#picker-scene-'+room.id);
  await p.waitForSelector('#pins button',{state:'attached'});
  await p.locator('#pins3d').click();
  const seen=new Set();

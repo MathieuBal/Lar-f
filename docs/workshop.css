@@ -34,6 +34,11 @@ body:has(#workshop:not([hidden])){overflow:hidden}
 }
 
 #workshop #swap3d{margin-left:auto;border:1px solid #ffe6bc50;border-radius:20px;padding:8px 12px;color:#ffda99;background:#15191dde;font:600 13px system-ui}
-#swap3d::after{content:" →"}
+#swap3d::after{content:" ▾"}
+.visit{cursor:pointer;font-family:inherit}
+.picker-item[hidden]{display:none}
+#scene-picker[data-mode=rooms] .picker-item{min-height:clamp(94px,15dvh,144px)}
+#scene-picker[data-mode=rooms] .picker-item[aria-pressed=true]::after{content:"En cours";position:absolute;top:6px;left:6px;padding:3px 6px;border-radius:4px;background:#ffcf91;color:#30220d;font-size:11px;font-weight:bold}
 #workshop #found3d{margin-left:0;white-space:nowrap}
 @media(max-width:540px){#workshop #direction{display:none}#workshop header{gap:6px}#workshop h2{font-size:16px}#workshop #found3d,#workshop #swap3d{padding:7px;font-size:12px}}
+#scene-picker[data-mode=rooms] .room-tag{display:none}

@@ -1,18 +1,18 @@
-import {panoramas,isRoom,isBoard} from './rooms.mjs?v=loft1';
+import {panoramas,isRoom,isBoard} from './rooms.mjs?v=clues2';
 import {isolatedDetail} from './objects.mjs';
 import {inspectorControls} from './inspect.mjs';
 import {atmosphere} from './atmosphere.mjs?v=2';
 
 import {SCENES,SIZE,focusRect} from './scene-layout.mjs?v=dossiers-policiers-3';
-import {REFERENCES} from './references.mjs?v=dossiers-policiers-3';
-import {loadState,persist,getRecord,getScore,transition} from './engine.mjs?v=dossiers-policiers-3';
+import {REFERENCES} from './references.mjs?v=clues2';
+import {loadState,persist,getRecord,getScore,transition} from './engine.mjs?v=clues2';
 const $=id=>document.getElementById(id);
 const storage=(()=>{try{return window.localStorage}catch{return null}})();
 const labels={film:'Film',jeu:'Jeu vidéo',serie:'Série'};
 let state=loadState(storage), current=null, from=null, dirty=false;
 const savedScene=(()=>{try{return storage?.getItem('labz:garage:scene')}catch{return null}})();
 const rooms=SCENES.filter(isRoom);
-const nextRoom=room=>rooms[(rooms.indexOf(room)+1)%rooms.length];
+const picker=$('scene-picker');
 let immersive=null,scene=SCENES.find(s=>s.id===savedScene&&isBoard(s))??SCENES.find(isBoard);
 const refsFor=s=>REFERENCES.filter(r=>Object.hasOwn(s.placements,r.id));
 function el(tag,cl,content){const node=document.createElement(tag);if(cl)node.className=cl;if(content!==undefined)node.textContent=content;return node;}
@@ -29,8 +29,8 @@ function openDialog(node){
  if(!node.open){node.showModal();syncNav();queueViewport();}
 }
 function syncNav(){
- const key=$('scene-picker').open?'nav-scenes':$('ledger').open?'nav-ledger':'nav-explore';
- for(const id of ['nav-explore','nav-scenes','nav-ledger']){
+ const key=picker.open?(picker.dataset.mode==='rooms'?'open-3d':'nav-scenes'):$('ledger').open?'nav-ledger':'nav-explore';
+ for(const id of ['nav-explore','nav-scenes','open-3d','nav-ledger']){
   if(id===key)$(id).setAttribute('aria-current','page');else $(id).removeAttribute('aria-current');
  }
 }
@@ -102,7 +102,7 @@ function renderScore(){
   $('scene-count-'+s.id).textContent=tally.found+'/'+tally.total;
   $('scene-tab-'+s.id).setAttribute('aria-pressed',String(s===scene));
   $('picker-count-'+s.id).textContent=tally.found+'/'+tally.total+' trouvées';
-  $('picker-scene-'+s.id).setAttribute('aria-pressed',String(s===scene));
+  $('picker-scene-'+s.id).setAttribute('aria-pressed',String(s===(immersive??scene)));
  }
  $('finish').hidden=found+revealed<total;
  $('finish').textContent=found===total?'Inventaire complet · Voir le carnet':'Toutes les pièces examinées · Voir le carnet';
@@ -186,14 +186,31 @@ function makeSwitcher(){
   const label=el('span','room-tab-label',title), count=el('span','room-tab-count');count.id='scene-count-'+key;
   b.append(label,count);b.onclick=select;$('scene-switcher').append(b);
   const card=el('button','picker-item');card.type='button';card.id='picker-scene-'+key;
-  const pic=el('img');pic.alt='';pic.loading='lazy';pic.decoding='async';pic.dataset.src=spatial?'./art/'+panoramas[s.id].image+'.webp':s.image;
-  const cardLabel=el('span','picker-item-title',title);
+  const pic=el('img');pic.alt='';pic.loading='lazy';pic.decoding='async';
+  const room=panoramas[key];
+  if(room?.card!=null){
+   // A single strip of gameplay captures avoids loading seven full panoramas.
+   pic.dataset.src='./art/room-cards.webp';
+   pic.style.height='700%';
+   pic.style.top=(-100*room.card)+'%';
+   pic.style.objectPosition='50% '+(100*room.card/6)+'%';
+  }else pic.dataset.src=spatial?'./art/'+room.image+'.webp':s.image;
+  const cardLabel=el('span','picker-item-title',s.title);
+  if(spatial)cardLabel.append(el('span','room-tag',' · 3D'));
   const cardCount=el('span','picker-item-count');cardCount.id='picker-count-'+key;
   card.append(pic);
   if(s.theme)card.append(el('span','picker-item-theme',s.theme));
   card.append(cardLabel,cardCount);
   card.onclick=()=>{
-   $('scene-picker').close();select();
+   picker.close();
+   if(immersive&&spatial){
+    if(immersive!==s){
+     history.replaceState(null,'','#'+key+'-3d');
+     route();
+    }
+    return;
+   }
+   select();
    viewport.focus({preventScroll:true});
   };
   $('picker-grid').append(card);
@@ -216,11 +233,17 @@ function loadPickerPhoto(pic) {
  delete pic.dataset.src;
 }
 let pickerPhotos;
-function showPicker(){
- const sheet=$('scene-picker');
+function showPicker(onlyRooms=false){
+ const sheet=picker;
+ sheet.dataset.mode=onlyRooms?'rooms':'all';
+ $('picker-title').textContent=onlyRooms?'Choisir une scène 3D':'Choisir un tableau';
+ sheet.querySelector('.close').setAttribute('aria-label','Fermer la sélection');
+ for(const s of SCENES)$('picker-scene-'+s.id).hidden=onlyRooms&&!isRoom(s);
+ renderScore();
+ sheet.scrollTop=0;
  openDialog(sheet);
- const pending=$('picker-grid').querySelectorAll('img[data-src]');
- if(!('IntersectionObserver' in window)){
+ const pending=$('picker-grid').querySelectorAll('.picker-item:not([hidden]) img[data-src]');
+ if(onlyRooms||!('IntersectionObserver' in window)){
   pending.forEach(loadPickerPhoto);
   return;
  }
@@ -343,7 +366,7 @@ $('next').onclick=()=>{
  if(next){openScene(next);const tab=$('scene-tab-'+next.id);(tab.getClientRects().length?tab:viewport).focus({preventScroll:true});}
 };
 $('open-ledger').onclick=showLedger;$('finish').onclick=showLedger;
-$('nav-ledger').onclick=showLedger;$('nav-scenes').onclick=showPicker;
+$('nav-ledger').onclick=showLedger;$('nav-scenes').onclick=()=>showPicker();
 $('nav-explore').onclick=()=>viewport.focus({preventScroll:true});
 for(const sheet of document.querySelectorAll('dialog.app-sheet')){
  sheet.addEventListener('close',()=>{syncNav();queueViewport();});
@@ -368,11 +391,9 @@ queueViewport();
 // Share the original answer dialog, clues and progress with the flat board.
 const workshop=$('workshop'),help3d=$('help3d');
 let visit,serial=0;
-$('swap3d').onclick=()=>{
- const other=nextRoom(immersive);
- history.replaceState(null,'','#'+other.id+'-3d');route();
-};
-$('open-3d').onclick=()=>location.hash='garage-3d';
+for(const button of [$('open-3d'),document.querySelector('.visit'),$('swap3d')]){
+ button.onclick=()=>showPicker(true);
+}
 function leave(){
  history.replaceState(null,'',location.pathname+location.search);
  route();
@@ -391,6 +412,7 @@ async function route(){
  if(immersive===target)return;
  const seq=++serial;
  visit?.stop();
+ if(picker.open)picker.close();
  if(inspector.open)inspector.close();
  immersive=target;
  workshop.hidden=!target;
@@ -398,14 +420,14 @@ async function route(){
  if(!target){openScene(scene);$('open-3d').focus({preventScroll:true});return}
  animateScene(null);
  $('room3d').textContent=target.title.length>12?panoramas[target.id].name:target.title;
- $('swap3d').textContent=panoramas[nextRoom(target).id].name;
+
  workshop.setAttribute('aria-label','Scène 3D · '+target.title);
  $('look').setAttribute('aria-label',target.title+' à 360 degrés. Fais glisser ou utilise les flèches pour regarder autour de toi.');
  $('look').style.opacity=0;
  help3d.hidden=false;help3d.textContent='Ouverture de la scène…';
  score3d();$('leave').focus();
  try{
-  const m=await import('./workshop.mjs?v=loft1');
+  const m=await import('./workshop.mjs?v=clues2');
   if(seq!==serial)return;
   visit??=m.createWorkshop({
    status:id=>getRecord(state,id).status,

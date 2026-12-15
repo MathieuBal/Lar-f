@@ -1,3 +1,4 @@
+import {clueSheet,frames3d} from './clue-sheet.mjs';
 import * as T from './vendor/three.mjs';
 import {shell,section,attached} from './workshop-space.mjs?v=orb1';
 import {mount,map,surface,grad} from './workshop-world.mjs?v=orb1';
@@ -7,9 +8,9 @@ const scale=Math.PI/887;
 const frames={
  lamp:[0,10,106,499,332],lumiere:[0,613,4,306,488],snow:[0,1110,31,341,437],
  cinder:[0,30,572,464,395],pinocchio:[0,555,506,420,512],poppins:[0,1046,501,439,506],
- bioshock:[1,76,3,390,500],hallows:[1,563,10,405,492],pirates:[1,1024,30,500,473],
- lion:[1,37,516,410,494],spirited:[1,513,519,510,480],totoro:[1,1051,517,448,493],
- treasure:[2,19,21,480,458],grinch:[2,536,9,465,482],case:[2,1048,13,469,462],
+ bioshock:[3,...frames3d.bioshock],hallows:[1,563,10,405,492],pirates:[1,1024,30,500,473],
+ lion:[1,37,516,410,494],spirited:[1,513,519,510,480],totoro:[3,...frames3d.totoro],
+ treasure:[3,...frames3d.treasure],grinch:[2,536,9,465,482],case:[2,1048,13,469,462],
  stool:[2,32,580,451,406],books:[2,512,539,486,454],scope:[2,1048,513,456,503]
 };
 // Longitude, support height above the floor, exhibit width and radius in metres.
@@ -99,7 +100,7 @@ function furniture(world,blockers,soft){
  };
 }
 export async function makeWorld(){
- const [photo,...sheets]=await Promise.all(['room','tales','gallery','travel'].map(load));
+ const [photo,...sheets]=await Promise.all([...['room','tales','gallery','travel'].map(load),clueSheet('tales')]);
  const world=new T.Scene(),targets=[],blockers=[],originals=new Map(),jobs=[],soft=grad();
  const texture=map(photo);shell(world,texture);
  const env=texture.clone();env.mapping=T.EquirectangularReflectionMapping;world.environment=env;

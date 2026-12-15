@@ -1,3 +1,4 @@
+import {clueSheet,frames3d} from './clue-sheet.mjs';
 import * as T from './vendor/three.mjs';
 import {loadProps,paintProp,lightProp,castTexture,detailView,sphereRelief} from './workshop-props.mjs?v=props5';
 import {buildSpace,gearAtlas,attached} from './workshop-space.mjs?v=orb1';
@@ -129,10 +130,15 @@ function shower(world){
   tex.needsUpdate=true;
  };
 }
+function cutout(sheet,x,y,width,height){
+ const art=Object.assign(document.createElement('canvas'),{width,height});
+ art.getContext('2d').drawImage(sheet,x,y,width,height,0,0,width,height);
+ return art;
+}
 export async function makeWorld(){
  const world=new T.Scene(),soft=grad(),jobs=[],targets=[];
  const originals=new Map();
- const [sheet,gear,texture]=await Promise.all([loadProps(),gearAtlas(),new T.TextureLoader().loadAsync(new URL('./art/workshop.webp',import.meta.url).href)]);
+ const [tv,extra,sheet,gear,texture]=await Promise.all([clueSheet('tv'),clueSheet('extra'),loadProps(),gearAtlas(),new T.TextureLoader().loadAsync(new URL('./art/workshop.webp',import.meta.url).href)]);
  texture.colorSpace=T.SRGBColorSpace;
  const blockers=buildSpace(world,texture,gear,soft);
  const env=texture.clone();env.mapping=T.EquirectangularReflectionMapping;world.environment=env;world.environmentIntensity=.58;
@@ -151,7 +157,8 @@ export async function makeWorld(){
  };
  for(const id of Object.keys(SCENES[0].placements)){
   const [u,v,span,d]=placement[id];
-  const source=paintProp(id,sheet);
+  const source=id==='mask'?cutout(extra,...frames3d.mask):
+   id==='walle'?cutout(tv,...frames3d.walle):paintProp(id,sheet);
   originals.set(id,source);
   const art=lightProp(source,id),ctx=art.getContext('2d');
   const W=2*d*Math.tan(span*unit/2),H=W*art.height/art.width;

@@ -1,3 +1,4 @@
+import {clueSheet,frames3d} from './clue-sheet.mjs';
 import * as T from './vendor/three.mjs';
 import {shell,section} from './workshop-space.mjs?v=orb1';
 import {mount,map,surface,grad} from './workshop-world.mjs?v=orb1';
@@ -5,16 +6,16 @@ import {castTexture,detailView} from './workshop-props.mjs?v=props5';
 
 const scale=Math.PI/887;
 const frames={
- trek:[0,11,57,501,414],stargate:[0,565,12,406,481],hal:[0,1150,13,256,480],
- interstellar:[0,21,521,486,480],dune:[0,594,523,350,487],masseff:[0,1036,531,493,458],
- atlas:[1,107,11,288,485],outerwilds:[1,514,12,494,481],kerbal:[1,1033,14,476,458],
- subnautica:[1,17,543,455,459],bebop:[1,480,535,531,458],expanse:[1,1011,550,523,416],
+ trek:[4,...frames3d.trek],stargate:[0,565,12,406,481],hal:[0,1150,13,256,480],
+ interstellar:[4,...frames3d.interstellar],dune:[0,594,523,350,487],masseff:[0,1036,531,493,458],
+ atlas:[1,107,11,288,485],outerwilds:[1,514,12,494,481],kerbal:[3,...frames3d.kerbal],
+ subnautica:[1,17,543,455,459],bebop:[3,...frames3d.bebop],expanse:[4,...frames3d.expanse],
  astro:[2,5,19,504,435],guardians:[2,525,39,483,432],crate:[2,1025,84,508,355],
  stool:[2,44,519,417,500],cable:[2,517,596,488,377],cart:[2,1024,532,506,479]
 };
 const layout={
- hal:[887,516,46,2.38],trek:[741,515,98,2.43],interstellar:[1020,513,81,2.5],
- stargate:[607,511,78,2.58],expanse:[1132,511,89,2.66],
+ hal:[887,516,46,2.38],trek:[726,514,82,2.43],interstellar:[1015,514,75,2.5],
+ stargate:[607,511,78,2.58],expanse:[1265,613,91,2.66],
  outerwilds:[219,483,74,2.73],kerbal:[334,487,75,2.69],bebop:[449,490,79,2.64],
  atlas:[1342,493,29,3.01],subnautica:[1461,491,64,2.88],dune:[1618,480,40,3.03],
  guardians:[1241,499,62,2.63],astro:[46,579,84,1.98],masseff:[1671,588,80,2.15]
@@ -104,7 +105,7 @@ function liveProp(id,art,tex,jobs){
  });
 }
 export async function makeWorld(){
- const [photo,planet,...sheets]=await Promise.all(['room','planet','flight','research','tools'].map(load));
+ const [photo,planet,...sheets]=await Promise.all([...['room','planet','flight','research','tools'].map(load),clueSheet('play'),clueSheet('extra')]);
  const world=new T.Scene(),targets=[],blockers=[],originals=new Map(),jobs=[],soft=grad();
  orbit(world,photo,planet,jobs);
  const cut=(d,p)=>section(world,blockers,photo,d,p);
@@ -133,6 +134,6 @@ export async function makeWorld(){
  place('cart',[49,650,138,2.04],true);
  place('crate',[1671,634,121,2.22],true);
  place('stool',[519,652,86,2.12],true);
- place('cable',[1287,653,91,2.17],true);
+ place('cable',[1362,651,82,2.17],true);
  return {world,targets,blockers,detail:id=>detailView(originals.get(id)),animate(t){for(const job of jobs)job(t)}};
 }

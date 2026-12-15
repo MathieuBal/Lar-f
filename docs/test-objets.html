@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LaRéf · Test à l’aveugle</title>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:#111b22;color:#fff4df;font:16px/1.45 system-ui,sans-serif}
+main{width:min(100%,520px);margin:auto;padding:20px}
+header{display:flex;justify-content:space-between;color:#ffd299;font-weight:650}
+progress{width:100%;height:6px;accent-color:#ffc47b}
+h1{font:500 clamp(24px,6vw,32px) Georgia,serif;text-align:center;margin:15px 0}
+canvas{display:block;width:100%;height:clamp(160px,39svh,360px);object-fit:contain;background:radial-gradient(ellipse,#637177,#24323c 73%);border-radius:20px;padding:20px}
+button,input,textarea{font:inherit;width:100%;border-radius:12px;border:1px solid #53656e;background:#1f303a;color:inherit;padding:12px;margin:6px 0}
+button{cursor:pointer;font-weight:650}
+.primary{background:#ffcb86;color:#251c14}
+p,footer{color:#bbcad1;text-align:center;margin:10px 0}
+footer{font-size:13px}
+textarea{height:42svh}
+button:disabled{opacity:.5}
+</style></head>
+<body><main>
+<header><span>LaRéf · Test à l’aveugle</span><span id="count"></span></header>
+<progress id="progress" aria-label="Objets examinés"></progress>
+<h1 id="title" aria-live="polite">À quelle œuvre penses-tu ?</h1>
+<canvas id="art" role="img" aria-label="Objet mystère"></canvas>
+<button id="retry" hidden>Réessayer</button>
+<form id="guess" hidden>
+<input id="answer" aria-label="Titre de l’œuvre" placeholder="Ton idée, même approximative" autocomplete="off" maxlength="90">
+<button class="primary">Vérifier</button><button type="button" id="skip">Je ne vois pas</button>
+</form>
+<section id="check" hidden><p id="feedback"></p>
+<button class="primary" id="right">Je l’avais reconnue</button>
+<button id="miss">Je connais l’œuvre, mais je n’ai pas reconnu l’objet</button>
+<button id="unknown">Je ne connais pas cette œuvre</button></section>
+<section id="recap" hidden><p id="stats"></p><textarea id="results" readonly aria-label="Détail des réponses"></textarea>
+<button id="copy" class="primary">Copier les résultats</button><button id="restart">Recommencer</button></section>
+<button id="finish" hidden>Voir mon bilan</button>
+<footer>Test indépendant du jeu. Aucune réponse n’est envoyée.</footer>
+</main><script type="module">
+import {frames3d,sheets,clueSheet} from './clue-sheet.mjs';
+import {REFERENCES} from './references.mjs?v=clues2';
+import {identify} from './engine.mjs?v=clues2';
+const $=id=>document.getElementById(id);
+const deck=Object.entries(sheets).flatMap(([name,ids])=>ids.map(id=>({name,ref:REFERENCES.find(r=>r.id===id)})));
+for(let i=deck.length-1;i>0;i--){
+ const j=Math.floor(Math.random()*(i+1));
+ [deck[i],deck[j]]=[deck[j],deck[i]];
+}
+const rows=[],art=$('art');
+$('progress').max=deck.length;
+async function draw(){
+ $('retry').hidden=true;
+ $('check').hidden=$('finish').hidden=$('guess').hidden=true;
+ $('progress').value=rows.length;
+ if(rows.length===deck.length)return summary();
+ const {ref,name}=deck[rows.length];
+ $('count').textContent=(rows.length+1)+' / '+deck.length;
+ $('title').textContent='À quelle œuvre penses-tu ?';
+ $('answer').value='';
+ art.width=1;
+ try{
+  const sheet=await clueSheet(name);
+  const [x,y,w,h]=frames3d[ref.id];
+  art.width=w;art.height=h;
+  art.getContext('2d').drawImage(sheet,x,y,w,h,0,0,w,h);
+  $('guess').hidden=false;
+ }catch{
+  $('title').textContent='Image indisponible';
+  $('retry').hidden=false;
+ }
+ $('finish').hidden=!rows.length;
+}
+function reveal(){
+ const {ref}=deck[rows.length];
+ $('title').textContent=ref.title;
+ $('guess').hidden=$('finish').hidden=true;
+ $('check').hidden=false;
+ const guess=$('answer').value.trim();
+ $('feedback').textContent=identify(ref,guess)?'Bonne réponse !':guess?'Ta proposition était « '+guess+' ».':'Connaissais-tu cette œuvre ?';
+ $('right').hidden=!guess;
+}
+$('guess').onsubmit=e=>{e.preventDefault();reveal()};
+$('skip').onclick=()=>{$('answer').value='';reveal()};
+for(const [id,status] of Object.entries({right:'Reconnue',miss:'À revoir',unknown:'Inconnue'})){
+ $(id).onclick=()=>{
+  const {ref}=deck[rows.length];
+  rows.push({title:ref.title,status,guess:$('answer').value.trim()});
+  draw();
+ };
+}
+function summary(){
+ art.hidden=$('guess').hidden=$('finish').hidden=true;
+ $('recap').hidden=false;
+ $('title').textContent='Bilan du test';
+ $('count').textContent=rows.length+' / '+deck.length;
+ const known=rows.filter(r=>r.status!=='Inconnue').length;
+ $('stats').textContent=known?rows.filter(r=>r.status==='Reconnue').length+' reconnues sur '+known+' œuvres connues.':'Aucune œuvre connue dans cet échantillon.';
+ $('results').value=[$('stats').textContent,...rows.map(r=>[r.status,r.title,r.guess||'—'].join(' · '))].join('\n');
+}
+$('finish').onclick=summary;
+ $('retry').onclick=draw;
+$('restart').onclick=()=>location.reload();
+$('copy').onclick=async()=>{
+ try{await navigator.clipboard.writeText($('results').value);$('copy').textContent='Résultats copiés'}
+ catch{$('results').select();$('copy').textContent='Sélection prête à copier'}
+};
+draw();
+</script></body></html>

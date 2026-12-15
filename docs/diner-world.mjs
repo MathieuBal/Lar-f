@@ -1,3 +1,4 @@
+import {clueSheet,frames3d} from './clue-sheet.mjs';
 import * as T from './vendor/three.mjs';
 import {shell,section,attached} from './workshop-space.mjs?v=orb1';
 import {mount,map,surface,grad} from './workshop-world.mjs?v=orb1';
@@ -5,11 +6,11 @@ import {castTexture,detailView} from './workshop-props.mjs?v=props5';
 
 const scale=Math.PI/887;
 const frames={
- barbie:[0,12,83,495,415],pulp:[0,515,4,504,478],sunshine:[0,1040,32,492,445],
- spacejam:[0,18,525,486,476],taxi:[0,518,534,499,469],grease:[0,1032,492,496,516],
- freddy:[1,14,18,491,470],ratatouille:[1,515,35,508,422],dragonball:[1,1107,11,354,445],
+ barbie:[0,12,83,495,415],pulp:[3,...frames3d.pulp],sunshine:[0,1040,32,492,445],
+ spacejam:[3,...frames3d.spacejam],taxi:[3,...frames3d.taxi],grease:[3,...frames3d.grease],
+ freddy:[3,...frames3d.freddy],ratatouille:[1,515,35,508,422],dragonball:[1,1107,11,354,445],
  kart:[1,9,543,491,424],yoshi:[1,532,580,449,368],nuka:[1,1199,514,178,492],
- futurama:[2,32,51,444,388],onepiece:[2,512,66,508,383],table:[2,1077,26,421,457],
+ futurama:[3,...frames3d.futurama],onepiece:[2,512,66,508,383],table:[2,1077,26,421,457],
  stool:[2,101,516,314,484],coffee:[2,519,569,456,390],case:[2,1024,613,505,312]
 };
 // Longitude, contact point, width on the panorama and distance from the player.
@@ -121,7 +122,7 @@ function music(world,jobs,jukebox){
  }));
 }
 export async function makeWorld(){
- const [photo,...sheets]=await Promise.all(['room','road','food','travel'].map(load));
+ const [photo,...sheets]=await Promise.all([...['room','road','food','travel'].map(load),clueSheet('diner')]);
  const world=new T.Scene(),targets=[],blockers=[],originals=new Map(),jobs=[],soft=grad();
  shell(world,map(photo));
  const cut=(d,p)=>section(world,blockers,photo,d,p);

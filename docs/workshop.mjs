@@ -1,6 +1,6 @@
 import * as T from './vendor/three.mjs';
 
-import {panoramas} from './rooms.mjs?v=loft1';
+import {panoramas} from './rooms.mjs?v=clues2';
 
 function releaseRoom({world}){
  const resources=new Set();

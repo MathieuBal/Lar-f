@@ -1,3 +1,4 @@
+import {clueSheet,frames3d} from './clue-sheet.mjs';
 import * as T from './vendor/three.mjs';
 import {shell,section,attached} from './workshop-space.mjs?v=orb1';
 import {mount,map,surface,grad} from './workshop-world.mjs?v=orb1';
@@ -5,18 +6,18 @@ import {castTexture,detailView} from './workshop-props.mjs?v=props5';
 
 const scale=Math.PI/887;
 const frames={
- mario:[0,80,5,362,496],sonic:[0,563,36,397,460],spyro:[0,1073,18,402,490],
- halo:[0,43,518,442,491],kirby:[0,585,530,391,475],ac:[0,1048,519,438,479],
- crash:[1,36,4,438,485],dq:[1,607,4,322,502],sack:[1,1079,3,405,504],
- fort:[1,59,513,415,504],kratos:[1,553,513,434,508],over:[1,1045,513,457,496],
+ mario:[0,80,5,362,496],sonic:[3,...frames3d.sonic],spyro:[0,1073,18,402,490],
+ halo:[0,43,518,442,491],kirby:[4,...frames3d.kirby],ac:[0,1048,519,438,479],
+ crash:[1,36,4,438,485],dq:[4,...frames3d.dq],sack:[3,...frames3d.sack],
+ fort:[1,59,513,415,504],kratos:[3,...frames3d.kratos],over:[3,...frames3d.over],
  among:[2,46,8,441,485],umbrella:[2,530,42,478,396],radio:[2,1036,60,495,368],
  stool:[2,78,516,358,500],corn:[2,585,514,356,499],table:[2,1031,518,498,493]
 };
 // Panorama longitude, bottom edge, apparent width, depth in metres.
 const layout={
- mario:[246,498,46,2.38],sonic:[475,487,38,2.53],spyro:[568,484,40,2.64],
- ac:[377,492,48,2.46],fort:[139,421,68,2.75],sack:[1627,545,45,2.38],
- kirby:[334,495,32,2.43],dq:[1571,503,34,2.92],over:[1412,503,57,2.94],
+ mario:[246,498,46,2.38],sonic:[476,487,50,2.53],spyro:[568,484,40,2.64],
+ ac:[377,492,48,2.46],fort:[139,421,68,2.75],sack:[1627,545,56,2.38],
+ kirby:[327,495,43,2.43],dq:[1567,503,45,2.92],over:[1412,503,57,2.94],
  crash:[629,617,78,2.22],halo:[758,614,55,1.98],among:[1123,485,36,2.51],
  kratos:[1212,349,58,3.05],umbrella:[1519,544,55,2.43]
 };
@@ -95,7 +96,7 @@ function windowRain(world,jobs){
  });
 }
 export async function makeWorld(){
- const [photo,...sheets]=await Promise.all(['room','prizes','toys','lounge'].map(load));
+ const [photo,...sheets]=await Promise.all([...['room','prizes','toys','lounge'].map(load),clueSheet('play'),clueSheet('extra')]);
  const world=new T.Scene(),targets=[],blockers=[],originals=new Map(),jobs=[],soft=grad();
  shell(world,map(photo));
  const cut=(d,p)=>section(world,blockers,photo,d,p);
